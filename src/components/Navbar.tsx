@@ -1,0 +1,181 @@
+import { useEffect, useState } from "react";
+
+export type PageRoute = "home" | "events" | "teams" | "resources";
+type NavTheme = "alabaster" | "linen" | "sky" | "mauve" | "bordeaux";
+
+const NAV_PAGES: readonly { id: Exclude<PageRoute, "home">; label: string }[] = [
+  { id: "events", label: "Events" },
+  { id: "teams", label: "Teams" },
+  { id: "resources", label: "Resources" },
+];
+
+const THEME_STYLES: Record<
+  NavTheme,
+  {
+    isDark: boolean;
+    pillBg: string;
+    activeLink: string;
+    idleLink: string;
+    logoFrame: string;
+  }
+> = {
+  alabaster: {
+    isDark: false,
+    pillBg:
+      "bg-[#f8f6f2]/90 border-[#4e0b0c]/16 backdrop-blur-md shadow-[0_10px_26px_-16px_rgba(78,11,12,0.28)]",
+    activeLink: "bg-[#4e0b0c] text-[#f1ede4]",
+    idleLink: "text-[#4e0b0c] hover:text-[#6a494a]",
+    logoFrame:
+      "bg-[#f8f6f2]/92 border-[#4e0b0c]/16 backdrop-blur-md shadow-[0_10px_26px_-16px_rgba(78,11,12,0.24)]",
+  },
+  linen: {
+    isDark: false,
+    pillBg:
+      "bg-[#f8f6f2]/92 border-[#4e0b0c]/18 backdrop-blur-md shadow-[0_10px_26px_-16px_rgba(78,11,12,0.28)]",
+    activeLink: "bg-[#4e0b0c] text-[#f1ede4]",
+    idleLink: "text-[#4e0b0c] hover:text-[#6a494a]",
+    logoFrame:
+      "bg-[#f8f6f2]/94 border-[#4e0b0c]/18 backdrop-blur-md shadow-[0_10px_26px_-16px_rgba(78,11,12,0.26)]",
+  },
+  sky: {
+    isDark: false,
+    pillBg:
+      "bg-[#f8f6f2]/92 border-[#4e0b0c]/16 backdrop-blur-md shadow-[0_10px_26px_-16px_rgba(78,11,12,0.24)]",
+    activeLink: "bg-[#4e0b0c] text-[#f1ede4]",
+    idleLink: "text-[#4e0b0c] hover:text-[#6a494a]",
+    logoFrame:
+      "bg-[#f8f6f2]/94 border-[#4e0b0c]/16 backdrop-blur-md shadow-[0_10px_26px_-16px_rgba(78,11,12,0.24)]",
+  },
+  mauve: {
+    isDark: true,
+    pillBg:
+      "bg-[#360708]/78 border-[#d4c8b2]/32 backdrop-blur-md shadow-[0_12px_28px_-14px_rgba(0,0,0,0.48)]",
+    activeLink: "bg-[#f1ede4] text-[#4e0b0c]",
+    idleLink: "text-[#f1ede4]/92 hover:text-[#d4c8b2]",
+    logoFrame:
+      "bg-[#360708]/78 border-[#d4c8b2]/32 backdrop-blur-md shadow-[0_12px_28px_-14px_rgba(0,0,0,0.48)]",
+  },
+  bordeaux: {
+    isDark: true,
+    pillBg:
+      "bg-[#2a0506]/84 border-[#d4c8b2]/32 backdrop-blur-md shadow-[0_12px_28px_-14px_rgba(0,0,0,0.52)]",
+    activeLink: "bg-[#f1ede4] text-[#4e0b0c]",
+    idleLink: "text-[#f1ede4]/92 hover:text-[#d4c8b2]",
+    logoFrame:
+      "bg-[#2a0506]/84 border-[#d4c8b2]/32 backdrop-blur-md shadow-[0_12px_28px_-14px_rgba(0,0,0,0.52)]",
+  },
+};
+
+interface NavbarProps {
+  currentPage: PageRoute;
+  onNavigate: (page: PageRoute) => void;
+}
+
+export function Navbar({ currentPage, onNavigate }: NavbarProps) {
+  const [theme, setTheme] = useState<NavTheme>("alabaster");
+
+  useEffect(() => {
+    let sections = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
+    let rafPending = false;
+
+    const refreshSections = () => {
+      sections = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
+    };
+
+    const runCheck = () => {
+      rafPending = false;
+      if (sections.length === 0) refreshSections();
+      const probeY = 44;
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const rect = sections[i].getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom >= probeY) {
+          const next = sections[i].dataset.navTheme as NavTheme | undefined;
+          if (next && next in THEME_STYLES) {
+            setTheme((prev) => (prev === next ? prev : next));
+          }
+          return;
+        }
+      }
+      setTheme((prev) => (prev === "alabaster" ? prev : "alabaster"));
+    };
+
+    const onScroll = () => {
+      if (!rafPending) {
+        rafPending = true;
+        window.requestAnimationFrame(runCheck);
+      }
+    };
+
+    const onResize = () => {
+      refreshSections();
+      onScroll();
+    };
+
+    runCheck();
+    const t = window.setTimeout(() => {
+      refreshSections();
+      runCheck();
+    }, 350);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [currentPage]);
+
+  const styles = THEME_STYLES[theme];
+
+  return (
+    <header
+      className="fixed top-0 inset-x-0 z-[70] pointer-events-none"
+      style={{ transform: "translateZ(0)" }}
+    >
+      <div className="max-w-[1440px] 2xl:max-w-[1560px] mx-auto px-2.5 min-[400px]:px-3.5 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-1.5 min-[400px]:gap-2.5 sm:gap-3">
+        {/* Top-Left: High-Pop Two-Color Official RNSIT MUNSOC Logo inside subtle theme-adaptive capsule */}
+        <button
+          type="button"
+          onClick={() => onNavigate("home")}
+          aria-label="RNSIT Model United Nations Society — return to home"
+          title="Return to RNSIT MUNSOC Home"
+          className={`pointer-events-auto inline-flex items-center px-2.5 min-[400px]:px-3 sm:px-4 py-1 sm:py-1.5 rounded-full border transition-all duration-400 hover:scale-[1.02] cursor-pointer shrink-0 ${styles.logoFrame}`}
+        >
+          <img
+            src={
+              styles.isDark
+                ? "/rnsit-munsoc-logo-linen-slate.webp"
+                : "/rnsit-munsoc-logo-bordeaux-slate.webp"
+            }
+            alt="RNSIT Model United Nations Society"
+            decoding="async"
+            className="h-5 min-[400px]:h-6 sm:h-8 w-auto max-w-[114px] min-[400px]:max-w-[146px] sm:max-w-[235px] object-contain select-none"
+          />
+        </button>
+
+        {/* Top-Right: Strictly the 3 next-page options in exact order — Events, Teams, Resources */}
+        <nav
+          aria-label="Primary navigation"
+          className={`pointer-events-auto inline-flex items-center gap-0.5 sm:gap-1.5 px-1 sm:px-1.5 py-1 sm:py-1.5 rounded-full border transition-colors duration-400 ${styles.pillBg}`}
+        >
+          {NAV_PAGES.map((item) => {
+            const isActive = currentPage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                aria-current={isActive ? "page" : undefined}
+                className={`px-2 min-[400px]:px-2.5 sm:px-5 py-1.5 rounded-full font-arch font-bold text-[0.66rem] min-[400px]:text-[0.74rem] sm:text-[0.88rem] uppercase tracking-[0.06em] min-[400px]:tracking-[0.09em] sm:tracking-[0.14em] transition-all duration-350 cursor-pointer whitespace-nowrap ${
+                  isActive ? styles.activeLink : styles.idleLink
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+  );
+}

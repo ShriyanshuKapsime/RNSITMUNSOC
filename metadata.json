@@ -1,0 +1,6 @@
+{
+  "name": "RNS MUN Society",
+  "description": "Official landing page for the RNSIT Model United Nations Society in Bengaluru — diplomacy, debate, world-affairs quizzes, and community impact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
