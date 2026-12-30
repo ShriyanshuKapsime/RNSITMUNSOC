@@ -53,12 +53,7 @@ export function Footer({ currentPage, onNavigate }: FooterProps) {
     return () => ctx.revert();
   }, []);
 
-  const topDividerColor =
-    currentPage === "teams"
-      ? "#C8D5DE"
-      : currentPage === "resources"
-        ? "#D4C8B2"
-        : "#F1EDE4";
+  const topDividerColor = currentPage === "resources" ? "#D4C8B2" : "#F1EDE4";
 
   return (
     <div className="relative z-40">

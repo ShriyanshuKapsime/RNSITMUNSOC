@@ -486,6 +486,7 @@ h1, h2, h3, h4 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-committee-plate,
   .animate-paint-flow-primary,
   .animate-paint-flow-deep,
   .animate-paint-flow-bristle,
@@ -544,6 +545,22 @@ h1, h2, h3, h4 {
 
 .animate-modal-sheet {
   animation: modal-sheet-in 0.46s var(--ease-silk) both;
+}
+
+/* Staggered pop-in entrance for Six Committees "Our Team" portrait collage */
+@keyframes committee-plate-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-committee-plate {
+  animation: committee-plate-in 0.52s var(--ease-silk) both;
 }
 
 /* Concentric Acoustic Resonance Pulse around Circular Chronicle Photo on Gavel Strike */

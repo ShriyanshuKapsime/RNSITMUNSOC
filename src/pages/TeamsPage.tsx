@@ -1,7 +1,8 @@
 import { ArrowLeft } from "lucide-react";
+import { CoreCommitteeSection } from "../components/CoreCommitteeSection";
 import { MunsocCrestWordmark } from "../components/DiplomaticArt";
-import { WingsDeckSection } from "../components/WingsDeckSection";
-import { COMMITTEE_WINGS } from "../data/societyData";
+import { SixCommitteesSection } from "../components/SixCommitteesSection";
+import { smoothScrollTo } from "../lib/gsapSetup";
 
 interface TeamsPageProps {
   onBackHome: () => void;
@@ -10,16 +11,21 @@ interface TeamsPageProps {
 export function TeamsPage({ onBackHome }: TeamsPageProps) {
   return (
     <div className="min-h-screen bg-[#f1ede4]">
-      {/* Warm Light Alabaster Editorial Page Hero */}
+      {/* Warm Light Alabaster Editorial Page Hero with Direct Category Jump Links */}
       <section
         data-nav-theme="alabaster"
-        className="relative bg-[#f1ede4] text-[#4e0b0c] pt-24 sm:pt-36 pb-12 sm:pb-20 px-4 sm:px-10 overflow-hidden border-b border-[#4e0b0c]/12"
+        className="relative bg-[#f1ede4] text-[#4e0b0c] pt-24 sm:pt-36 pb-12 sm:pb-18 px-4 sm:px-10 overflow-hidden border-b border-[#4e0b0c]/12"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-x-0 bottom-0 opacity-[0.09]"
         >
-          <MunsocCrestWordmark fill="#d4c8b2" cutFill="#f1ede4" accentFill="#d4c8b2" showSubline={false} />
+          <MunsocCrestWordmark
+            fill="#d4c8b2"
+            cutFill="#f1ede4"
+            accentFill="#d4c8b2"
+            showSubline={false}
+          />
         </div>
 
         <div className="relative z-10 max-w-[1320px] 2xl:max-w-[1440px] mx-auto flex flex-col items-start gap-4 sm:gap-5">
@@ -36,45 +42,37 @@ export function TeamsPage({ onBackHome }: TeamsPageProps) {
             Teams
           </h1>
 
-          <p className="font-body text-[1rem] sm:text-[1.22rem] leading-[1.68] sm:leading-[1.74] text-[#5d4546] max-w-2xl">
-            Full Secretariat &amp; core member profiles are being updated shortly. Explore the six
-            specialized student wings that run RNSIT Model United Nations Society.
+          <p className="font-body text-[1rem] sm:text-[1.2rem] leading-[1.68] sm:leading-[1.74] text-[#5d4546] max-w-2xl">
+            Guided by our 19-member Core Committee—led by the President and Vice President—and
+            powered across six specialized student committees driving every summit, publication,
+            and campus initiative.
           </p>
-        </div>
-      </section>
 
-      {/* Interactive Pinned Collector Deck of all Six Wings */}
-      <WingsDeckSection />
-
-      {/* Clean Archival Wing Directory Ledger on Sky Slate */}
-      <section
-        data-nav-theme="sky"
-        className="bg-[#c8d5de] text-[#2a1415] py-14 sm:py-24 px-4 sm:px-10 border-t border-[#4e0b0c]/12"
-      >
-        <div className="max-w-[1180px] mx-auto">
-          <p className="font-serif italic text-2xl text-[#4e0b0c] mb-6">
-            Directory of Wings
-          </p>
-          <div className="divide-y divide-[#4e0b0c]/16 border-y border-[#4e0b0c]/16">
-            {COMMITTEE_WINGS.map((wing) => (
-              <div
-                key={wing.index}
-                className="py-6 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline"
-              >
-                <span className="md:col-span-2 font-monument text-2xl text-[#6a494a]">
-                  {wing.shortNum}
-                </span>
-                <h3 className="md:col-span-4 font-display font-semibold text-2xl text-[#4e0b0c]">
-                  {wing.name}
-                </h3>
-                <p className="md:col-span-6 font-body text-base leading-relaxed text-[#2a1415]/85">
-                  {wing.summary}
-                </p>
-              </div>
-            ))}
+          {/* Direct Jump Pills for the Two Team Categories */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => smoothScrollTo("#core-committee", 0)}
+              className="diplomatic-btn bg-[#4e0b0c] text-[#f1ede4] hover:bg-[#6a494a] font-arch font-bold text-xs uppercase tracking-[0.14em] px-5 py-2.5 rounded-full cursor-pointer shadow-sm"
+            >
+              Core Committee · 19
+            </button>
+            <button
+              type="button"
+              onClick={() => smoothScrollTo("#six-committees", 0)}
+              className="diplomatic-btn bg-[#d4c8b2]/70 hover:bg-[#d4c8b2] text-[#4e0b0c] border border-[#4e0b0c]/18 font-arch font-bold text-xs uppercase tracking-[0.14em] px-5 py-2.5 rounded-full cursor-pointer"
+            >
+              Six Committees
+            </button>
           </div>
         </div>
       </section>
+
+      {/* CATEGORY 1: Core Committee (19 Members — President & Vice President Hierarchy + Parallax) */}
+      <CoreCommitteeSection />
+
+      {/* CATEGORY 2: Six Committees ("Our Team" Editorial Typographic Portrait Collage) */}
+      <SixCommitteesSection />
     </div>
   );
 }
