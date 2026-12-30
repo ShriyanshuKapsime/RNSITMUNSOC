@@ -16,18 +16,26 @@ const ResourcesPage = lazy(() =>
   import("./pages/ResourcesPage").then((m) => ({ default: m.ResourcesPage }))
 );
 const TeamsPage = lazy(() => import("./pages/TeamsPage").then((m) => ({ default: m.TeamsPage })));
+const CutoutStudioPage = import.meta.env.DEV
+  ? lazy(() => import("./pages/CutoutStudioPage").then((m) => ({ default: m.CutoutStudioPage })))
+  : null;
 
-function parseHashRoute(): PageRoute {
+type AppRoute = PageRoute | "cutout-studio";
+
+function parseHashRoute(): AppRoute {
   if (typeof window === "undefined") return "home";
   const clean = window.location.hash.replace(/^#\/?/, "").toLowerCase();
   if (clean === "events" || clean === "teams" || clean === "resources") {
     return clean;
   }
+  if (import.meta.env.DEV && clean === "cutout-studio") {
+    return "cutout-studio";
+  }
   return "home";
 }
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageRoute>(parseHashRoute);
+  const [currentPage, setCurrentPage] = useState<AppRoute>(parseHashRoute);
 
   useEffect(() => {
     const cleanupLenis = initSmoothScroll();
@@ -68,9 +76,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, []);
 
+  const navPage: PageRoute = currentPage === "cutout-studio" ? "teams" : currentPage;
+
   return (
     <div className="min-h-screen bg-[#f1ede4] text-[#2a1415] font-body selection:bg-[#d4c8b2] selection:text-[#4e0b0c]">
-      <Navbar currentPage={currentPage} onNavigate={navigateTo} />
+      <Navbar currentPage={navPage} onNavigate={navigateTo} />
 
       <main key={currentPage}>
         {currentPage === "home" && (
@@ -98,11 +108,15 @@ export default function App() {
             {currentPage === "resources" && (
               <ResourcesPage onBackHome={() => navigateTo("home")} />
             )}
+
+            {currentPage === "cutout-studio" && CutoutStudioPage && (
+              <CutoutStudioPage onBackHome={() => navigateTo("teams")} />
+            )}
           </Suspense>
         )}
       </main>
 
-      <Footer currentPage={currentPage} onNavigate={navigateTo} />
+      <Footer currentPage={navPage} onNavigate={navigateTo} />
       <DiplomaticDoveOverlay />
     </div>
   );

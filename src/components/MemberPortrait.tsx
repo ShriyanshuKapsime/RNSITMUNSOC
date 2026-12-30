@@ -5,6 +5,7 @@ interface MemberPortraitProps {
   member: TeamMember;
   /** Visual backdrop variant matching our Old Bordeaux / Velvet Mauve / Sky-Slate palette */
   variant?: "bordeaux" | "mauve" | "linen" | "slate";
+  loading?: "eager" | "lazy";
   className?: string;
 }
 
@@ -51,16 +52,29 @@ const VARIANT_PALETTES = {
 export function MemberPortrait({
   member,
   variant = "bordeaux",
+  loading = "lazy",
   className = "w-full h-full",
 }: MemberPortraitProps) {
   if (member.photo) {
     return (
-      <SafeImage
-        src={member.photo}
-        alt={`${member.name} — ${member.role}`}
-        fallbackTitle={member.name}
-        className={`${className} object-cover object-top`}
-      />
+      <div className="relative w-full h-full overflow-hidden">
+        <SafeImage
+          src={member.photo}
+          alt={`${member.name} — ${member.role}`}
+          loading={loading}
+          fallbackTitle={member.name}
+          className={`${className} object-cover`}
+        />
+        {/* Subtle warm Old Bordeaux tonal glaze so real portraits sit harmoniously inside the site palette */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 mix-blend-soft-light opacity-25"
+          style={{
+            background:
+              "linear-gradient(160deg, rgba(241,237,228,0.45) 0%, rgba(106,73,74,0.22) 55%, rgba(78,11,12,0.55) 100%)",
+          }}
+        />
+      </div>
     );
   }
 

@@ -547,20 +547,118 @@ h1, h2, h3, h4 {
   animation: modal-sheet-in 0.46s var(--ease-silk) both;
 }
 
-/* Staggered pop-in entrance for Six Committees "Our Team" portrait collage */
-@keyframes committee-plate-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.93);
+/* Six Committees ("Our Team") — Exact Video Choreography Keyframes */
+@keyframes committee-curtain-in {
+  0% {
+    clip-path: inset(100% 0% 0% 0%);
+    opacity: 0.25;
   }
-  to {
+  100% {
+    clip-path: inset(-22% 0% 0% 0%);
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-.animate-committee-plate {
-  animation: committee-plate-in 0.52s var(--ease-silk) both;
+@keyframes committee-card-exit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes committee-card-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes committee-title-wipe {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.35;
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes committee-batch-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.committee-curtain-in {
+  animation: committee-curtain-in 0.56s var(--ease-silk) both;
+}
+
+.committee-card-exit {
+  animation: committee-card-exit 0.27s cubic-bezier(0.55, 0, 0.85, 0.35) both;
+}
+
+.committee-card-enter {
+  animation: committee-card-enter 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) both;
+}
+
+.committee-title-wipe {
+  animation: committee-title-wipe 0.42s var(--ease-silk) both;
+}
+
+.committee-batch-fill {
+  transform-origin: left center;
+  animation: committee-batch-progress 6.5s linear forwards;
+}
+
+/* Cursor-tracked radial crimson/slate spotlight clipped inside monumental "Our Team" letters */
+.our-team-spotlight-text {
+  background-image: radial-gradient(
+    290px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    #a81c21 0%,
+    #6e1518 32%,
+    #5f839e 58%,
+    rgba(38, 17, 18, 0) 76%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Hover-revealed left-to-right name & role wipe on committee portrait cards */
+.committee-caption-wipe {
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  transition:
+    clip-path 0.38s var(--ease-silk),
+    opacity 0.26s ease;
+}
+
+.group:hover .committee-caption-wipe,
+.committee-card-revealed .committee-caption-wipe {
+  clip-path: inset(0 0% 0 0);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .committee-curtain-in,
+  .committee-card-exit,
+  .committee-card-enter,
+  .committee-title-wipe,
+  .committee-batch-fill {
+    animation: none !important;
+  }
 }
 
 /* Concentric Acoustic Resonance Pulse around Circular Chronicle Photo on Gavel Strike */

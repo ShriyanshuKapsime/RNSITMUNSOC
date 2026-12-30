@@ -7,3 +7,5 @@ coverage/
 *.log
 .env*
 !.env.example
+team-photos-raw/*
+!team-photos-raw/.gitkeep

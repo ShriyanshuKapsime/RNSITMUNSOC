@@ -1,0 +1,3 @@
+# Drop raw team photos (.jpg, .png, .webp) here and run `npm run cutout:team`
+# (or upload directly at http://localhost:3000/#/cutout-studio while running `npm run dev`).
+# Processed transparent WebP cutouts are written to `public/photos/team/<slug>.webp`.
