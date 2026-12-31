@@ -325,9 +325,14 @@ export function HeroAssemblyBloom({
         : null;
 
     if (io && wrapEl) io.observe(wrapEl);
-    startLoop();
+
+    // Let initial Hero letter & bloom lift run unobstructed on frames 0–22, then begin silky flag waving
+    const flagStartDelay = window.setTimeout(() => {
+      if (isVisible) startLoop();
+    }, 380);
 
     return () => {
+      window.clearTimeout(flagStartDelay);
       io?.disconnect();
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
     };

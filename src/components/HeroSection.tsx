@@ -25,32 +25,55 @@ export function HeroSection() {
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
+    const sectionEl = sectionRef.current;
     const { gsap } = getGsap();
+
+    if (prefersReduced) {
+      if (sectionEl) sectionEl.dataset.heroState = "ready";
+      return;
+    }
+
+    let cancelled = false;
+    let entranceStarted = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    // Trigger pure GPU-composited CSS entrance ONLY after Forum font is ready AND two paint frames
+    // have uploaded the initial Hero SVG layers (completely eliminates cold-refresh frame freeze!)
+    const startCompositorEntrance = () => {
+      if (cancelled || entranceStarted) return;
+      entranceStarted = true;
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          if (cancelled || !sectionEl) return;
+          sectionEl.dataset.heroState = "enter";
+        });
+      });
+    };
+
+    const fontTimeout = window.setTimeout(startCompositorEntrance, 160);
+    if (typeof document !== "undefined" && document.fonts?.load) {
+      if (document.fonts.check('400 1em "Forum"')) {
+        window.clearTimeout(fontTimeout);
+        startCompositorEntrance();
+      } else {
+        document.fonts
+          .load('400 1em "Forum"')
+          .then(() => {
+            window.clearTimeout(fontTimeout);
+            startCompositorEntrance();
+          })
+          .catch(() => {
+            window.clearTimeout(fontTimeout);
+            startCompositorEntrance();
+          });
+      }
+    } else {
+      window.clearTimeout(fontTimeout);
+      startCompositorEntrance();
+    }
+
     const ctx = gsap.context(() => {
-      // Silky character-by-character SplitText reveal for "RNS MUN / SOCIETY"
-      gsap.from(".hero-char-inner", {
-        yPercent: 120,
-        rotate: 4,
-        opacity: 0,
-        duration: 1.15,
-        stagger: 0.035,
-        ease: "power4.out",
-        clearProps: "transform",
-      });
-
-      // Living centerpiece rises effortlessly from below
-      gsap.from(".hero-bloom-entrance", {
-        y: 110,
-        scale: 0.92,
-        opacity: 0,
-        duration: 1.45,
-        delay: 0.16,
-        ease: "power4.out",
-        clearProps: "transform",
-      });
-
       // Scroll-scrubbed background watermark opposing horizontal parallax
       if (watermarkOneRef.current) {
         gsap.to(watermarkOneRef.current, {
@@ -127,7 +150,6 @@ export function HeroSection() {
       }
     }, sectionRef);
 
-    const sectionEl = sectionRef.current;
     const io =
       typeof IntersectionObserver !== "undefined" && sectionEl
         ? new IntersectionObserver(
@@ -141,6 +163,10 @@ export function HeroSection() {
     if (io && sectionEl) io.observe(sectionEl);
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(fontTimeout);
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
       io?.disconnect();
       ctx.revert();
     };
@@ -152,6 +178,7 @@ export function HeroSection() {
       ref={sectionRef}
       data-nav-theme="alabaster"
       data-anim-paused="false"
+      data-hero-state="pending"
       className="anim-pause-scope relative bg-[#f1ede4] text-[#4e0b0c] overflow-x-clip"
     >
       {/* ================================================================= */}
@@ -186,7 +213,12 @@ export function HeroSection() {
               <span className="text-[#4e0b0c]">
                 {WORD_RNS.map((char, i) => (
                   <span key={`rns-${i}`} className="hero-char-mask">
-                    <span className="hero-char-inner">{char}</span>
+                    <span
+                      className="hero-char-inner"
+                      style={{ ["--char-delay" as string]: `${i * 28}ms` }}
+                    >
+                      {char}
+                    </span>
                   </span>
                 ))}
               </span>
@@ -196,7 +228,12 @@ export function HeroSection() {
               <span className="text-[#5f839e]">
                 {WORD_MUN.map((char, i) => (
                   <span key={`mun-${i}`} className="hero-char-mask">
-                    <span className="hero-char-inner">{char}</span>
+                    <span
+                      className="hero-char-inner"
+                      style={{ ["--char-delay" as string]: `${(i + 4) * 28}ms` }}
+                    >
+                      {char}
+                    </span>
                   </span>
                 ))}
               </span>
@@ -204,7 +241,12 @@ export function HeroSection() {
             <span className="block text-[#4e0b0c]">
               {LINE_TWO.map((char, i) => (
                 <span key={`l2-${i}`} className="hero-char-mask">
-                  <span className="hero-char-inner">{char}</span>
+                  <span
+                    className="hero-char-inner"
+                    style={{ ["--char-delay" as string]: `${(i + 7) * 28}ms` }}
+                  >
+                    {char}
+                  </span>
                 </span>
               ))}
             </span>
@@ -214,9 +256,11 @@ export function HeroSection() {
         {/* Full-Bleed Living UN General Assembly with Infinite Sky-Slate Ribbon & 7 Waving Flags */}
         <div
           ref={bloomWrapRef}
-          className="hero-bloom-entrance relative z-10 w-full flex justify-center mt-auto -mb-1 sm:-mb-2 will-change-transform"
+          className="relative z-10 w-full flex justify-center mt-auto -mb-1 sm:-mb-2 will-change-transform"
         >
-          <HeroAssemblyBloom />
+          <div className="hero-bloom-entrance w-full flex justify-center will-change-transform">
+            <HeroAssemblyBloom />
+          </div>
         </div>
       </div>
 

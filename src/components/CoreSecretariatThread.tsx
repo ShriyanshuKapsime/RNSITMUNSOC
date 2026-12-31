@@ -9,6 +9,7 @@ import {
   buildClippedBrushDashArray,
   computeSmoothRevealFactor,
 } from "../utils/coreThreadPath";
+import { prewarmImagesInIdleBatches } from "../utils/imagePreloader";
 import { OrganicPortrait } from "./OrganicPortrait";
 
 /** Varied organic dry-brush dash rhythms matching the Hero's painterly Sky-Slate brushstroke */
@@ -122,6 +123,13 @@ export function CoreSecretariatThread() {
   const mobileBodyRef = useRef<SVGPathElement>(null);
   const mobilePrimaryRef = useRef<SVGPathElement>(null);
   const mobileBristleRef = useRef<SVGPathElement>(null);
+
+  // Gently pre-decode the 17 Core Secretariat portraits in background idle batches right after
+  // Executive Leadership finishes its welcoming entrance so scrolling reveals every portrait instantly
+  useEffect(() => {
+    const urls = CORE_COMMITTEE_SECRETARIAT.map((m) => m.photo).filter((p): p is string => Boolean(p));
+    return prewarmImagesInIdleBatches(urls, { concurrency: 4, initialDelayMs: 280 });
+  }, []);
 
   useEffect(() => {
     const wrapEl = wrapRef.current;

@@ -15,6 +15,7 @@ import {
   resizeSmoothScroll,
   smoothScrollTo,
 } from "./lib/gsapSetup";
+import { prewarmImagesImmediate } from "./utils/imagePreloader";
 
 const loadEventsPage = () => import("./pages/EventsPage");
 const loadResourcesPage = () => import("./pages/ResourcesPage");
@@ -47,9 +48,27 @@ function parseHashRoute(): AppRoute {
 }
 
 function prefetchRouteChunk(page: PageRoute) {
-  if (page === "events") void loadEventsPage();
-  else if (page === "teams") void loadTeamsPage();
-  else if (page === "resources") void loadResourcesPage();
+  if (page === "events") {
+    void loadEventsPage();
+    prewarmImagesImmediate([
+      "/art/lady-justice-torso-bare.webp",
+      "/art/blindfold-cloth-closed-uv.webp",
+      "/art/blindfold-cloth-open-uv.webp",
+      "/art/lady-justice-head-mask.webp",
+      "/art/lady-justice-laurel-tuck.webp",
+      "/art/lady-justice-upper-arm.webp",
+      "/art/lady-justice-forearm-hand.webp",
+      "/art/lady-justice-sleeve-cuff.webp",
+    ]);
+  } else if (page === "teams") {
+    void loadTeamsPage();
+    prewarmImagesImmediate([
+      "/photos/team/president.webp?v=2",
+      "/photos/team/v-koushik.webp",
+    ]);
+  } else if (page === "resources") {
+    void loadResourcesPage();
+  }
 }
 
 export default function App() {
@@ -139,9 +158,13 @@ export default function App() {
     window.addEventListener("hashchange", onBrowserRouteChange);
     window.addEventListener("popstate", onBrowserRouteChange);
 
+    // Never run synchronous ScrollTrigger.refresh() inside window.load during the Hero entrance —
+    // the post-entrance refresh effect (1350ms or first scroll) handles layout cleanly without stalling frames!
     const onLoad = () => {
-      resizeSmoothScroll();
-      ScrollTrigger.refresh();
+      if (window.scrollY > 40) {
+        resizeSmoothScroll();
+        ScrollTrigger.refresh();
+      }
     };
     window.addEventListener("load", onLoad);
 
@@ -177,17 +200,29 @@ export default function App() {
 
   useEffect(() => {
     const { ScrollTrigger } = getGsap();
-    const t1 = window.setTimeout(() => {
+    let refreshed = false;
+    const runRefresh = () => {
+      if (refreshed) return;
+      refreshed = true;
       resizeSmoothScroll();
       ScrollTrigger.refresh();
-    }, 140);
-    const t2 = window.setTimeout(() => {
-      resizeSmoothScroll();
-      ScrollTrigger.refresh();
-    }, 520);
+    };
+
+    // Wait until Hero/page entrance animation finishes (~1.35s) before running full-page ScrollTrigger layout refresh,
+    // or refresh immediately if the user starts scrolling early — zero mid-entrance main-thread stall!
+    const idleTimer = window.setTimeout(runRefresh, 1350);
+    const onEarlyScroll = () => {
+      if (window.scrollY > 40) {
+        window.clearTimeout(idleTimer);
+        window.removeEventListener("scroll", onEarlyScroll);
+        runRefresh();
+      }
+    };
+    window.addEventListener("scroll", onEarlyScroll, { passive: true });
+
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      window.clearTimeout(idleTimer);
+      window.removeEventListener("scroll", onEarlyScroll);
     };
   }, [currentPage]);
 

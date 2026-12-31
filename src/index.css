@@ -109,6 +109,42 @@ h1, h2, h3, h4 {
   will-change: transform, opacity;
 }
 
+/* Pure GPU-composited Hero entrance (runs on Chrome's compositor thread — immune to refresh JS/load stalls!) */
+@keyframes hero-char-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-bloom-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+[data-hero-state="pending"] .hero-char-inner,
+[data-hero-state="pending"] .hero-bloom-entrance {
+  opacity: 0;
+}
+
+[data-hero-state="enter"] .hero-char-inner {
+  animation: hero-char-rise 1.04s cubic-bezier(0.22, 1, 0.36, 1) var(--char-delay, 0ms) both;
+}
+
+[data-hero-state="enter"] .hero-bloom-entrance {
+  animation: hero-bloom-rise 1.24s cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+}
+
 /* Tactile editorial pill micro-interaction */
 .diplomatic-btn {
   position: relative;
@@ -512,7 +548,9 @@ h1, h2, h3, h4 {
     animation: none !important;
   }
   .split-line-inner,
-  .hero-char-inner {
+  .hero-char-inner,
+  .hero-bloom-entrance {
+    animation: none !important;
     transform: none !important;
     opacity: 1 !important;
   }
@@ -660,12 +698,15 @@ h1, h2, h3, h4 {
 }
 
 @keyframes events-ray-sweep {
-  from {
-    clip-path: inset(-10% -10% -10% 84%);
-    opacity: 0.25;
+  0% {
+    clip-path: inset(-10% -10% -10% 97.5%);
+    opacity: 0;
   }
-  to {
-    clip-path: inset(-10% -10% -10% -60%);
+  10% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-10% -10% -10% -2%);
     opacity: 1;
   }
 }
@@ -693,7 +734,8 @@ h1, h2, h3, h4 {
 }
 
 .animate-events-ray-sweep {
-  animation: events-ray-sweep 1.25s var(--ease-cinema) 0.14s backwards;
+  will-change: clip-path, opacity;
+  animation: events-ray-sweep 1.32s cubic-bezier(0.25, 0.74, 0.24, 1) 0s both;
 }
 
 .animate-events-node-bloom {

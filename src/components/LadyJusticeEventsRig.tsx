@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CLOTH_CANVAS_H,
   CLOTH_CANVAS_W,
@@ -13,6 +13,7 @@ import {
   computeClothRibbon,
   type Vec2,
 } from "../utils/blindfoldClothRig";
+import { decodeImageUrl } from "../utils/imagePreloader";
 import {
   computeMotionBlurPx,
   createInitialScaleState,
@@ -57,6 +58,17 @@ const SLEEVE_CUFF_URL = "/art/lady-justice-sleeve-cuff.webp";
 const CLOTH_CLOSED_UV_URL = "/art/blindfold-cloth-closed-uv.webp";
 const CLOTH_OPEN_UV_URL = "/art/blindfold-cloth-open-uv.webp";
 const HEAD_MASK_URL = "/art/lady-justice-head-mask.webp";
+
+export const EVENTS_RIG_PREWARM_URLS = [
+  TORSO_BARE_URL,
+  CLOTH_CLOSED_UV_URL,
+  CLOTH_OPEN_UV_URL,
+  HEAD_MASK_URL,
+  LAUREL_TUCK_URL,
+  UPPER_ARM_URL,
+  FOREARM_HAND_URL,
+  SLEEVE_CUFF_URL,
+] as const;
 
 const SHOULDER_ORIGIN_X_PCT = (SHOULDER_OPEN.x / STATUE_W) * 100;
 const SHOULDER_ORIGIN_Y_PCT = (SHOULDER_OPEN.y / STATUE_H) * 100;
@@ -183,6 +195,7 @@ export function LadyJusticeEventsRig({
   const latestProgressRef = useRef(0);
   const onRayReleaseRef = useRef(onRayRelease);
   onRayReleaseRef.current = onRayRelease;
+  const [rigReady, setRigReady] = useState(false);
 
   const beamRef = useRef<HTMLDivElement>(null);
   const beamShadowRef = useRef<HTMLDivElement>(null);
@@ -370,7 +383,8 @@ export function LadyJusticeEventsRig({
     ctx.restore();
   };
 
-  // Preload the tiny pure linen UV strips + head silhouette mask once on mount
+  // Preload & decode ALL statue + woven-linen blindfold textures BEFORE revealing statue
+  // so cold deployed loads NEVER flash a bare unveiled face before the blindfold appears!
   useEffect(() => {
     const texCanvas = document.createElement("canvas");
     texCanvas.width = UV_W;
@@ -382,7 +396,10 @@ export function LadyJusticeEventsRig({
     shadowCanvas.height = CLOTH_CANVAS_H;
     const shadowCtx = shadowCanvas.getContext("2d");
 
-    if (!texCtx || !shadowCtx) return;
+    if (!texCtx || !shadowCtx) {
+      setRigReady(true);
+      return;
+    }
 
     const buffers: ClothCanvasBuffers = {
       texCanvas,
@@ -397,36 +414,47 @@ export function LadyJusticeEventsRig({
     clothBuffersRef.current = buffers;
 
     let cancelled = false;
-    const loadImg = (src: string, onReady: (img: HTMLImageElement) => void) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
-        if (cancelled) return;
-        onReady(img);
-        buffers.lastBlendWeight = -1;
-        drawBlindfoldAtProgress(latestProgressRef.current);
-      };
-      img.src = src;
+    let revealed = false;
+    const markReady = () => {
+      if (cancelled || revealed) return;
+      revealed = true;
+      buffers.lastBlendWeight = -1;
+      drawBlindfoldAtProgress(latestProgressRef.current);
+      setRigReady(true);
     };
 
-    loadImg(CLOTH_CLOSED_UV_URL, (img) => {
-      buffers.closedImg = img;
-    });
-    loadImg(CLOTH_OPEN_UV_URL, (img) => {
-      buffers.openImg = img;
-    });
-    loadImg(HEAD_MASK_URL, (img) => {
-      buffers.headMaskImg = img;
+    // Safety fallback so slow connections never stay hidden forever
+    const fallbackTimer = window.setTimeout(markReady, 1800);
+
+    Promise.all([
+      decodeImageUrl(CLOTH_CLOSED_UV_URL),
+      decodeImageUrl(CLOTH_OPEN_UV_URL),
+      decodeImageUrl(HEAD_MASK_URL),
+      decodeImageUrl(TORSO_BARE_URL),
+      decodeImageUrl(LAUREL_TUCK_URL),
+      decodeImageUrl(UPPER_ARM_URL),
+      decodeImageUrl(FOREARM_HAND_URL),
+      decodeImageUrl(SLEEVE_CUFF_URL),
+    ]).then(([closedImg, openImg, headMaskImg]) => {
+      if (cancelled) return;
+      window.clearTimeout(fallbackTimer);
+      buffers.closedImg = closedImg;
+      buffers.openImg = openImg;
+      buffers.headMaskImg = headMaskImg;
+      markReady();
     });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(fallbackTimer);
       clothBuffersRef.current = null;
     };
   }, []);
 
-  // Self-contained 60+ FPS blindfold lift & 2-bone arm rAF loop (ZERO parent React re-renders!)
+  // Self-contained 60+ FPS blindfold lift & 2-bone arm rAF loop (starts ONLY once rigReady === true!)
   useEffect(() => {
+    if (!rigReady) return;
+
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -472,7 +500,7 @@ export function LadyJusticeEventsRig({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [replayCount]);
+  }, [replayCount, rigReady]);
 
   // Trigger an organic leftward drop impulse the exact moment her blindfold finishes lifting!
   useEffect(() => {
@@ -664,7 +692,13 @@ export function LadyJusticeEventsRig({
     <div
       ref={rootRef}
       className={`relative select-none overflow-visible ${className}`}
-      style={{ aspectRatio: `${STATUE_W} / ${STATUE_H}` }}
+      style={{
+        aspectRatio: `${STATUE_W} / ${STATUE_H}`,
+        opacity: rigReady ? 1 : 0,
+        transform: rigReady ? "translate3d(0, 0, 0)" : "translate3d(0, 10px, 0)",
+        transition:
+          "opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+      }}
     >
       {/* Unified Statue Silhouette Wrapper: single clean drop-shadow around outer contour */}
       <div className="pointer-events-none relative z-10 w-full h-full drop-shadow-[-10px_16px_22px_rgba(42,20,21,0.18)]">

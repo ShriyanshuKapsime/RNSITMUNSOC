@@ -10,6 +10,10 @@ import {
   getCommitteeSwitchDirection,
   type PillRect,
 } from "../utils/committeeTransition";
+import {
+  prewarmImagesImmediate,
+  prewarmImagesInIdleBatches,
+} from "../utils/imagePreloader";
 
 /* ============================================================================
  * 1. CRISP PORTRAIT RENDERER (Native HTML <img> for real cutouts; sculpted bust placeholder)
@@ -28,7 +32,7 @@ function CommitteeMemberVisual({
       <img
         src={member.photo}
         alt={`${member.name}, ${member.role}`}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         draggable={false}
         className={`${className} object-contain object-bottom`}
@@ -586,6 +590,30 @@ export function CommitteesShowcaseSection() {
   const activeCommittee =
     COMMITTEES_ROSTER.find((c) => c.id === activeCommitteeId) ?? null;
 
+  // Gently pre-warm ALL committee leads + teammates in throttled idle batches of 4 once Teams mounts
+  // so opening any committee card shows every teammate instantly alongside the head (zero lag, zero main-thread jank!)
+  useEffect(() => {
+    const leadUrls: string[] = [];
+    const memberUrls: string[] = [];
+    for (const c of COMMITTEES_ROSTER) {
+      for (const m of c.members) {
+        if (!m.photo) continue;
+        if (m.isLead) leadUrls.push(m.photo);
+        else memberUrls.push(m.photo);
+      }
+    }
+    return prewarmImagesInIdleBatches([...leadUrls, ...memberUrls], {
+      concurrency: 4,
+      initialDelayMs: 420,
+    });
+  }, []);
+
+  // Immediately priority-prewarm a specific committee's teammates the moment user hovers or focuses its card
+  const prewarmCommittee = useCallback((committee: CommitteeTeamGroup) => {
+    const urls = committee.members.map((m) => m.photo).filter((p): p is string => Boolean(p));
+    prewarmImagesImmediate(urls);
+  }, []);
+
   const hoverRect: PillRect | null =
     hoveredTabId && hoveredTabId !== activeCommitteeId && desktopTabRefs.current[hoveredTabId]
       ? {
@@ -851,6 +879,8 @@ export function CommitteesShowcaseSection() {
                   key={committee.id}
                   type="button"
                   onClick={() => openCommittee(committee.id)}
+                  onMouseEnter={() => prewarmCommittee(committee)}
+                  onFocus={() => prewarmCommittee(committee)}
                   style={{
                     transitionDelay: cardsVisible ? `${idx * 80}ms` : "0ms",
                   }}

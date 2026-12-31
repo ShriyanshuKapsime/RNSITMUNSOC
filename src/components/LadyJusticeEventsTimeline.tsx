@@ -281,30 +281,56 @@ export function LadyJusticeEventsTimeline({
                 </filter>
 
                 <linearGradient
-                  id="eventsRayMaskGrad"
+                  id="eventsBristlePrimaryGrad"
                   x1="1355"
                   y1="290"
-                  x2="1125"
-                  y2="365"
+                  x2="1115"
+                  y2="368"
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0%" stopColor="#000000" />
-                  <stop offset="36%" stopColor="#4A4A4A" />
-                  <stop offset="78%" stopColor="#D6D6D6" />
-                  <stop offset="100%" stopColor="#FFFFFF" />
+                  <stop offset="0%" stopColor="#6A90AE" stopOpacity="0" />
+                  <stop offset="52%" stopColor="#6A90AE" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#6A90AE" stopOpacity="0.56" />
                 </linearGradient>
 
-                <mask
-                  id="eventsRayOriginFeather"
-                  maskUnits="userSpaceOnUse"
-                  x="-820"
-                  y="200"
-                  width="2260"
-                  height="440"
+                <linearGradient
+                  id="eventsBristleDeepGrad"
+                  x1="1355"
+                  y1="290"
+                  x2="1115"
+                  y2="368"
+                  gradientUnits="userSpaceOnUse"
                 >
-                  <rect x="-820" y="200" width="1950" height="440" fill="#FFFFFF" />
-                  <rect x="1125" y="200" width="295" height="440" fill="url(#eventsRayMaskGrad)" />
-                </mask>
+                  <stop offset="0%" stopColor="#4F799A" stopOpacity="0" />
+                  <stop offset="52%" stopColor="#4F799A" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#4F799A" stopOpacity="0.48" />
+                </linearGradient>
+
+                <linearGradient
+                  id="eventsBristleLightGrad"
+                  x1="1355"
+                  y1="290"
+                  x2="1115"
+                  y2="368"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#F4F0E8" stopOpacity="0" />
+                  <stop offset="55%" stopColor="#F4F0E8" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#F4F0E8" stopOpacity="0.78" />
+                </linearGradient>
+
+                <linearGradient
+                  id="eventsBristleSheenGrad"
+                  x1="1355"
+                  y1="290"
+                  x2="1115"
+                  y2="368"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#E5EFF6" stopOpacity="0" />
+                  <stop offset="55%" stopColor="#E5EFF6" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#E5EFF6" stopOpacity="0.72" />
+                </linearGradient>
 
                 <clipPath id="eventsRayBrushClip">
                   <path d={primaryClipPath} />
@@ -341,249 +367,258 @@ export function LadyJusticeEventsTimeline({
                 />
               </g>
 
-              {/* Sweeping Hero Sky-Slate Blue Ray */}
-              {rayReleased && (
-                <g key={`ray-${replayCount}`} className="animate-events-ray-sweep">
-                  <path
-                    d={`M ${EYE_NEAR.x + 2} ${EYE_NEAR.y - 3} Q 1275 304, 1088 338 L 1112 414 Q 1265 340, ${EYE_FAR.x - 2} ${EYE_FAR.y + 4} L ${EYE_NEAR.x + 1} ${EYE_NEAR.y + 4} Z`}
-                    fill="url(#eventsTwinGazeMist)"
-                    filter="url(#eventsSoftGazeBlur)"
-                  />
-
-                  <path
-                    d={`M ${EYE_NEAR.x} ${EYE_NEAR.y} C 1308 304, 1236 328, 1138 358`}
-                    stroke="url(#eventsEyeStreamGrad)"
-                    strokeWidth="5.8"
-                    strokeLinecap="round"
-                    filter="url(#eventsSoftGazeBlur)"
-                  />
-                  <path
-                    d={`M ${EYE_FAR.x} ${EYE_FAR.y} C 1284 306, 1216 332, 1126 364`}
-                    stroke="url(#eventsEyeStreamGrad)"
-                    strokeWidth="7.2"
-                    strokeLinecap="round"
-                    filter="url(#eventsSoftGazeBlur)"
-                  />
-
-                  <path d={haloWashPath} fill="url(#eventsRayWashGrad)" />
-
-                  <path
-                    d={upperFilamentPath}
-                    stroke="#9BB7CC"
-                    strokeWidth="2.0"
-                    strokeDasharray="112 14 48 9 156 18 68 11"
-                    opacity="0.52"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d={lowerFilamentPath}
-                    stroke="#7A9CB7"
-                    strokeWidth="1.7"
-                    strokeDasharray="88 16 140 12 62 14 114 10"
-                    opacity="0.46"
-                    strokeLinecap="round"
-                  />
-
-                  <g clipPath="url(#eventsRayBrushClip)" mask="url(#eventsRayOriginFeather)">
-                    <rect
-                      x="-810"
-                      y="240"
-                      width="2220"
-                      height="390"
-                      fill="url(#eventsRayPigmentGrad)"
-                    />
-
-                    <use
-                      href="#eventsBlueRayGuide"
-                      stroke="#6A90AE"
-                      strokeWidth="16"
-                      strokeDasharray="240 160"
-                      strokeLinecap="round"
-                      opacity="0.56"
-                      className="animate-paint-flow-primary"
-                    />
-                    <use
-                      href="#eventsBlueRayGuide"
-                      stroke="#4F799A"
-                      strokeWidth="7"
-                      strokeDasharray="130 150"
-                      strokeLinecap="round"
-                      opacity="0.48"
-                      transform="translate(0 4)"
-                      className="animate-paint-flow-deep"
-                    />
-                    <use
-                      href="#eventsBlueRayGuide"
-                      stroke="#F4F0E8"
-                      strokeWidth="2.6"
-                      strokeDasharray="88 132"
-                      strokeLinecap="round"
-                      opacity="0.78"
-                      transform="translate(0 -3)"
-                      className="animate-paint-flow-bristle"
-                    />
-                    <use
-                      href="#eventsBlueRayGuide"
-                      stroke="#E5EFF6"
-                      strokeWidth="1.8"
-                      strokeDasharray="54 106"
-                      strokeLinecap="round"
-                      opacity="0.72"
-                      transform="translate(0 2)"
-                      className="animate-paint-flow-sheen"
-                    />
-                  </g>
-
-                  <path
-                    d="M 1168 370 C 1015 414, 635 518, -24 548 L -800 583"
-                    stroke="#4E0B0C"
-                    strokeWidth="1.25"
-                    strokeDasharray="5 9"
-                    opacity="0.44"
-                    strokeLinecap="round"
-                  />
-
-                  {/* 5 Architectural Leader Stems Matching Each Compact Plate's Exact Clearance */}
-                  {nodePositions.map(({ chapter, rayY }) => {
-                    const isHovered = hoveredId === chapter.id;
-                    const cardEdgeY =
-                      chapter.side === "up"
-                        ? rayY - chapter.stemGap
-                        : rayY + chapter.stemGap;
-                    return (
-                      <g key={`stem-${chapter.id}`}>
-                        <line
-                          x1={chapter.anchorX}
-                          y1={rayY}
-                          x2={chapter.anchorX}
-                          y2={cardEdgeY}
-                          stroke={isHovered ? "#4E0B0C" : "#6A494A"}
-                          strokeWidth={isHovered ? 1.8 : 1.25}
-                          strokeDasharray={isHovered ? undefined : "3 4"}
-                          opacity={isHovered ? 0.92 : 0.65}
-                        />
-                        <circle
-                          cx={chapter.anchorX}
-                          cy={rayY}
-                          r={isHovered ? 13 : 9}
-                          fill="#F1EDE4"
-                          fillOpacity={isHovered ? 0.44 : 0.22}
-                          stroke="#4E0B0C"
-                          strokeOpacity={isHovered ? 0.56 : 0.24}
-                          strokeWidth="1.2"
-                        />
-                        <circle
-                          cx={chapter.anchorX}
-                          cy={rayY}
-                          r={isHovered ? 6.5 : 5.2}
-                          fill={isHovered ? "#4E0B0C" : "#360708"}
-                          stroke="#F1EDE4"
-                          strokeWidth="2.2"
-                        />
-                      </g>
-                    );
-                  })}
-                </g>
-              )}
-            </svg>
-
-            {/* LAYER 3 (z-30): 5 Compact Open-Air Archival Plates (NO top/side borders, Zero Overflow!) */}
-            {rayReleased && (
-              <div
-                key={`nodes-${replayCount}`}
-                className="absolute inset-0 z-30 pointer-events-none"
+              {/* Sweeping Hero Sky-Slate Blue Ray — Pre-Mounted, Zero SVG Mask, Zero Delay! */}
+              <g
+                key={`ray-${replayCount}`}
+                className={rayReleased ? "animate-events-ray-sweep" : undefined}
+                style={
+                  rayReleased
+                    ? undefined
+                    : {
+                        opacity: 0,
+                        clipPath: "inset(-10% -10% -10% 97.5%)",
+                      }
+                }
               >
+                <path
+                  d={`M ${EYE_NEAR.x + 2} ${EYE_NEAR.y - 3} Q 1275 304, 1088 338 L 1112 414 Q 1265 340, ${EYE_FAR.x - 2} ${EYE_FAR.y + 4} L ${EYE_NEAR.x + 1} ${EYE_NEAR.y + 4} Z`}
+                  fill="url(#eventsTwinGazeMist)"
+                  filter="url(#eventsSoftGazeBlur)"
+                />
+
+                <path
+                  d={`M ${EYE_NEAR.x} ${EYE_NEAR.y} C 1308 304, 1236 328, 1138 358`}
+                  stroke="url(#eventsEyeStreamGrad)"
+                  strokeWidth="5.8"
+                  strokeLinecap="round"
+                  filter="url(#eventsSoftGazeBlur)"
+                />
+                <path
+                  d={`M ${EYE_FAR.x} ${EYE_FAR.y} C 1284 306, 1216 332, 1126 364`}
+                  stroke="url(#eventsEyeStreamGrad)"
+                  strokeWidth="7.2"
+                  strokeLinecap="round"
+                  filter="url(#eventsSoftGazeBlur)"
+                />
+
+                <path d={haloWashPath} fill="url(#eventsRayWashGrad)" />
+
+                <path
+                  d={upperFilamentPath}
+                  stroke="#9BB7CC"
+                  strokeWidth="2.0"
+                  strokeDasharray="112 14 48 9 156 18 68 11"
+                  opacity="0.52"
+                  strokeLinecap="round"
+                />
+                <path
+                  d={lowerFilamentPath}
+                  stroke="#7A9CB7"
+                  strokeWidth="1.7"
+                  strokeDasharray="88 16 140 12 62 14 114 10"
+                  opacity="0.46"
+                  strokeLinecap="round"
+                />
+
+                <g clipPath="url(#eventsRayBrushClip)">
+                  <rect
+                    x="-810"
+                    y="240"
+                    width="2220"
+                    height="390"
+                    fill="url(#eventsRayPigmentGrad)"
+                  />
+
+                  <use
+                    href="#eventsBlueRayGuide"
+                    stroke="url(#eventsBristlePrimaryGrad)"
+                    strokeWidth="16"
+                    strokeDasharray="240 160"
+                    strokeLinecap="round"
+                    className={rayReleased ? "animate-paint-flow-primary" : undefined}
+                  />
+                  <use
+                    href="#eventsBlueRayGuide"
+                    stroke="url(#eventsBristleDeepGrad)"
+                    strokeWidth="7"
+                    strokeDasharray="130 150"
+                    strokeLinecap="round"
+                    transform="translate(0 4)"
+                    className={rayReleased ? "animate-paint-flow-deep" : undefined}
+                  />
+                  <use
+                    href="#eventsBlueRayGuide"
+                    stroke="url(#eventsBristleLightGrad)"
+                    strokeWidth="2.6"
+                    strokeDasharray="88 132"
+                    strokeLinecap="round"
+                    transform="translate(0 -3)"
+                    className={rayReleased ? "animate-paint-flow-bristle" : undefined}
+                  />
+                  <use
+                    href="#eventsBlueRayGuide"
+                    stroke="url(#eventsBristleSheenGrad)"
+                    strokeWidth="1.8"
+                    strokeDasharray="54 106"
+                    strokeLinecap="round"
+                    transform="translate(0 2)"
+                    className={rayReleased ? "animate-paint-flow-sheen" : undefined}
+                  />
+                </g>
+
+                <path
+                  d="M 1168 370 C 1015 414, 635 518, -24 548 L -800 583"
+                  stroke="#4E0B0C"
+                  strokeWidth="1.25"
+                  strokeDasharray="5 9"
+                  opacity="0.44"
+                  strokeLinecap="round"
+                />
+
+                {/* 5 Architectural Leader Stems Matching Each Compact Plate's Exact Clearance */}
                 {nodePositions.map(({ chapter, rayY }) => {
                   const isHovered = hoveredId === chapter.id;
-                  const delayMs = 190 + (chapter.rayOrder - 1) * 165;
-                  const posStyle =
+                  const cardEdgeY =
                     chapter.side === "up"
-                      ? {
-                          left: `${((chapter.anchorX - DESKTOP_CARD_HALF_W) / 1600) * 100}%`,
-                          bottom: `${((840 - (rayY - chapter.stemGap)) / 840) * 100}%`,
-                          width: `${DESKTOP_CARD_WIDTH_PCT}%`,
-                          animationDelay: `${delayMs}ms`,
-                        }
-                      : {
-                          left: `${((chapter.anchorX - DESKTOP_CARD_HALF_W) / 1600) * 100}%`,
-                          top: `${((rayY + chapter.stemGap) / 840) * 100}%`,
-                          width: `${DESKTOP_CARD_WIDTH_PCT}%`,
-                          animationDelay: `${delayMs}ms`,
-                        };
-
+                      ? rayY - chapter.stemGap
+                      : rayY + chapter.stemGap;
                   return (
-                    <button
-                      key={chapter.id}
-                      type="button"
-                      onMouseEnter={() => setHoveredId(chapter.id)}
-                      onMouseLeave={() => setHoveredId(null)}
-                      onFocus={() => setHoveredId(chapter.id)}
-                      onBlur={() => setHoveredId(null)}
-                      onClick={() => setSelectedChapterId(chapter.id)}
-                      style={posStyle}
-                      className="animate-events-node-bloom group pointer-events-auto absolute text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4e0b0c] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f1ede4]"
-                    >
-                      {/* Borderless Top & Sides — Grounded Purely by a Crisp Bottom Old Bordeaux Rule */}
-                      <div
-                        className={`relative pb-2 border-b-[1.5px] transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isHovered
-                            ? "-translate-y-1.5 border-[#4e0b0c]"
-                            : "border-[#4e0b0c]/26"
-                        }`}
-                      >
-                        {/* Clean Single-Line Year & Sky-Slate Badge */}
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="font-hero text-[0.78rem] xl:text-[0.86rem] leading-none tracking-[0.06em] text-[#4e0b0c] whitespace-nowrap">
-                            {chapter.yearLabel}
-                          </span>
-                          <span className="rounded-full bg-[#5f839e]/14 px-2 py-0.5 font-arch font-bold text-[8.5px] xl:text-[9px] uppercase tracking-[0.14em] text-[#41647e] whitespace-nowrap">
-                            {chapter.editionsBadge}
-                          </span>
-                        </div>
-
-                        {/* Crisp Framed Photograph With Subtle Hover Open Pill */}
-                        <div
-                          className={`relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-[#360708] transition-shadow duration-350 ${
-                            isHovered
-                              ? "shadow-[0_18px_32px_-12px_rgba(78,11,12,0.44)]"
-                              : "shadow-[0_12px_22px_-14px_rgba(42,20,21,0.32)]"
-                          }`}
-                        >
-                          <SafeImage
-                            src={chapter.coverImage}
-                            alt={chapter.coverAlt}
-                            fallbackTitle={chapter.title}
-                            className="w-full h-full object-cover object-center transition-[filter,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] saturate-[0.88] contrast-[1.03] group-hover:saturate-108 group-hover:scale-105"
-                          />
-                          <span
-                            className={`pointer-events-none absolute top-2 right-2 w-6 h-6 rounded-full inline-flex items-center justify-center transition-all duration-300 ${
-                              isHovered
-                                ? "bg-[#4e0b0c] text-[#f1ede4] scale-100 opacity-100"
-                                : "bg-[#f1ede4]/90 text-[#4e0b0c] scale-95 opacity-85"
-                            }`}
-                          >
-                            <ArrowUpRight size={12} aria-hidden="true" />
-                          </span>
-                        </div>
-
-                        {/* Compact Single-Line Title + Non-Wrapping Descriptor */}
-                        <div className="mt-2 flex items-baseline justify-between gap-2">
-                          <h2 className="font-hero uppercase text-[0.94rem] xl:text-[1.04rem] leading-[1.08] tracking-[0.03em] text-[#2a1415] group-hover:text-[#4e0b0c] transition-colors truncate">
-                            {chapter.title}
-                          </h2>
-                          <span className="shrink-0 font-arch font-bold text-[8.5px] uppercase tracking-[0.14em] text-[#5f839e] opacity-0 group-hover:opacity-100 transition-opacity duration-250">
-                            Open
-                          </span>
-                        </div>
-                        <p className="mt-0.5 font-body text-[0.72rem] xl:text-[0.78rem] leading-[1.25] text-[#5d4546] truncate">
-                          {chapter.shortLine}
-                        </p>
-                      </div>
-                    </button>
+                    <g key={`stem-${chapter.id}`}>
+                      <line
+                        x1={chapter.anchorX}
+                        y1={rayY}
+                        x2={chapter.anchorX}
+                        y2={cardEdgeY}
+                        stroke={isHovered ? "#4E0B0C" : "#6A494A"}
+                        strokeWidth={isHovered ? 1.8 : 1.25}
+                        strokeDasharray={isHovered ? undefined : "3 4"}
+                        opacity={isHovered ? 0.92 : 0.65}
+                      />
+                      <circle
+                        cx={chapter.anchorX}
+                        cy={rayY}
+                        r={isHovered ? 13 : 9}
+                        fill="#F1EDE4"
+                        fillOpacity={isHovered ? 0.44 : 0.22}
+                        stroke="#4E0B0C"
+                        strokeOpacity={isHovered ? 0.56 : 0.24}
+                        strokeWidth="1.2"
+                      />
+                      <circle
+                        cx={chapter.anchorX}
+                        cy={rayY}
+                        r={isHovered ? 6.5 : 5.2}
+                        fill={isHovered ? "#4E0B0C" : "#360708"}
+                        stroke="#F1EDE4"
+                        strokeWidth="2.2"
+                      />
+                    </g>
                   );
                 })}
-              </div>
-            )}
+              </g>
+            </svg>
+
+            {/* LAYER 3 (z-30): 5 Compact Open-Air Archival Plates — Pre-Mounted for Zero-Jank Ray Launch! */}
+            <div
+              key={`nodes-${replayCount}`}
+              className="absolute inset-0 z-30 pointer-events-none"
+            >
+              {nodePositions.map(({ chapter, rayY }) => {
+                const isHovered = hoveredId === chapter.id;
+                const delayMs = 110 + (chapter.rayOrder - 1) * 150;
+                const posStyle =
+                  chapter.side === "up"
+                    ? {
+                        left: `${((chapter.anchorX - DESKTOP_CARD_HALF_W) / 1600) * 100}%`,
+                        bottom: `${((840 - (rayY - chapter.stemGap)) / 840) * 100}%`,
+                        width: `${DESKTOP_CARD_WIDTH_PCT}%`,
+                        animationDelay: rayReleased ? `${delayMs}ms` : undefined,
+                      }
+                    : {
+                        left: `${((chapter.anchorX - DESKTOP_CARD_HALF_W) / 1600) * 100}%`,
+                        top: `${((rayY + chapter.stemGap) / 840) * 100}%`,
+                        width: `${DESKTOP_CARD_WIDTH_PCT}%`,
+                        animationDelay: rayReleased ? `${delayMs}ms` : undefined,
+                      };
+
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    tabIndex={rayReleased ? 0 : -1}
+                    onMouseEnter={() => setHoveredId(chapter.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    onFocus={() => setHoveredId(chapter.id)}
+                    onBlur={() => setHoveredId(null)}
+                    onClick={() => setSelectedChapterId(chapter.id)}
+                    style={posStyle}
+                    className={`group absolute text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4e0b0c] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f1ede4] ${
+                      rayReleased
+                        ? "animate-events-node-bloom pointer-events-auto cursor-pointer"
+                        : "opacity-0 pointer-events-none"
+                    }`}
+                  >
+                    {/* Borderless Top & Sides — Grounded Purely by a Crisp Bottom Old Bordeaux Rule */}
+                    <div
+                      className={`relative pb-2 border-b-[1.5px] transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isHovered
+                          ? "-translate-y-1.5 border-[#4e0b0c]"
+                          : "border-[#4e0b0c]/26"
+                      }`}
+                    >
+                      {/* Clean Single-Line Year & Sky-Slate Badge */}
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="font-hero text-[0.78rem] xl:text-[0.86rem] leading-none tracking-[0.06em] text-[#4e0b0c] whitespace-nowrap">
+                          {chapter.yearLabel}
+                        </span>
+                        <span className="rounded-full bg-[#5f839e]/14 px-2 py-0.5 font-arch font-bold text-[8.5px] xl:text-[9px] uppercase tracking-[0.14em] text-[#41647e] whitespace-nowrap">
+                          {chapter.editionsBadge}
+                        </span>
+                      </div>
+
+                      {/* Crisp Framed Photograph With Subtle Hover Open Pill */}
+                      <div
+                        className={`relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-[#360708] transition-shadow duration-350 ${
+                          isHovered
+                            ? "shadow-[0_18px_32px_-12px_rgba(78,11,12,0.44)]"
+                            : "shadow-[0_12px_22px_-14px_rgba(42,20,21,0.32)]"
+                        }`}
+                      >
+                        <SafeImage
+                          src={chapter.coverImage}
+                          alt={chapter.coverAlt}
+                          loading="eager"
+                          fallbackTitle={chapter.title}
+                          className="w-full h-full object-cover object-center transition-[filter,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] saturate-[0.88] contrast-[1.03] group-hover:saturate-108 group-hover:scale-105"
+                        />
+                        <span
+                          className={`pointer-events-none absolute top-2 right-2 w-6 h-6 rounded-full inline-flex items-center justify-center transition-all duration-300 ${
+                            isHovered
+                              ? "bg-[#4e0b0c] text-[#f1ede4] scale-100 opacity-100"
+                              : "bg-[#f1ede4]/90 text-[#4e0b0c] scale-95 opacity-85"
+                          }`}
+                        >
+                          <ArrowUpRight size={12} aria-hidden="true" />
+                        </span>
+                      </div>
+
+                      {/* Compact Single-Line Title + Non-Wrapping Descriptor */}
+                      <div className="mt-2 flex items-baseline justify-between gap-2">
+                        <h2 className="font-hero uppercase text-[0.94rem] xl:text-[1.04rem] leading-[1.08] tracking-[0.03em] text-[#2a1415] group-hover:text-[#4e0b0c] transition-colors truncate">
+                          {chapter.title}
+                        </h2>
+                        <span className="shrink-0 font-arch font-bold text-[8.5px] uppercase tracking-[0.14em] text-[#5f839e] opacity-0 group-hover:opacity-100 transition-opacity duration-250">
+                          Open
+                        </span>
+                      </div>
+                      <p className="mt-0.5 font-body text-[0.72rem] xl:text-[0.78rem] leading-[1.25] text-[#5d4546] truncate">
+                        {chapter.shortLine}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
