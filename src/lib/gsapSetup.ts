@@ -33,13 +33,13 @@ export function initSmoothScroll(): () => void {
   }
 
   const lenis = new Lenis({
-    duration: 1.15,
+    duration: 1.08,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: "vertical",
     gestureOrientation: "vertical",
     smoothWheel: true,
-    wheelMultiplier: 0.95,
-    touchMultiplier: 1.5,
+    wheelMultiplier: 0.92,
+    touchMultiplier: 1.4,
   });
 
   lenisInstance = lenis;
@@ -94,6 +94,25 @@ export function pauseSmoothScroll(paused: boolean): void {
   if (!lenisInstance) return;
   if (paused) lenisInstance.stop();
   else lenisInstance.start();
+}
+
+/**
+ * Immediately zeroes Lenis scroll velocity & position during seamless route transitions
+ * so stale inertia from the previous page never leaks onto the incoming route.
+ */
+export function resetSmoothScrollImmediate(): void {
+  if (typeof window === "undefined") return;
+  if (lenisInstance) {
+    lenisInstance.scrollTo(0, { immediate: true, force: true });
+    lenisInstance.resize();
+  }
+  window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+}
+
+export function resizeSmoothScroll(): void {
+  if (lenisInstance) {
+    lenisInstance.resize();
+  }
 }
 
 export const CINEMA_EASE = "power3.out";

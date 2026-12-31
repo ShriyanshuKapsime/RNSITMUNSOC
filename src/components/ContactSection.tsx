@@ -101,7 +101,7 @@ export function ContactSection() {
                 >
                   <Phone size={15} className="text-[#4e0b0c] shrink-0" aria-hidden="true" />
                   <span>
-                    <strong className="font-semibold">{lead.name}</strong> ·{" "}
+                    <strong className="font-semibold">{lead.name}</strong>,{" "}
                     <span className="font-arch text-sm tracking-wider">{lead.phone}</span>
                   </span>
                 </a>

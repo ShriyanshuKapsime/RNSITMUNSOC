@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { HISTORY_MILESTONES, SOCIETY_COPY } from "../data/societyData";
 import { CINEMA_EASE, SCRUB_WEIGHT, getGsap } from "../lib/gsapSetup";
 import { splitWords } from "../utils/motionMath";
-import { ChronicleGavel3D } from "./ChronicleGavel3D";
 import { OrganicBloomWaveSvg } from "./DiplomaticArt";
 import { LadyJusticeScales } from "./LadyJusticeScales";
 import { SafeImage } from "./SafeImage";
+
+const loadChronicleGavel3D = () => import("./ChronicleGavel3D");
+const ChronicleGavel3D = lazy(() =>
+  loadChronicleGavel3D().then((m) => ({ default: m.ChronicleGavel3D }))
+);
 
 const QUOTE_WORDS = splitWords(SOCIETY_COPY.quote);
 
@@ -19,12 +23,12 @@ const ABOUT_PILLARS = [
   {
     index: "02",
     heading: "How It Works & What Students Do",
-    body: "Delegates represent nations across simulated UN committees—researching foreign policy, mastering Rules of Procedure, debating in caucuses, drafting resolutions, and hosting summits like RNSMUN, Nexus, and Atlas.",
+    body: "Delegates represent nations across simulated UN committees, researching foreign policy, mastering Rules of Procedure, debating in caucuses, drafting resolutions, and hosting summits like RNSMUN, Nexus, and Atlas.",
   },
   {
     index: "03",
     heading: "How Students Participate & Contribute",
-    body: "Open to every branch and experience level. Join weekly mock councils and workshops as a delegate, or contribute across six wings—Debate, Design, Photography, Documentation, Technical, and Social Media.",
+    body: "Open to every branch and experience level. Join weekly mock councils and workshops as a delegate, or contribute across six wings: Debate, Design, Photography, Documentation, Technical, and Social Media.",
   },
 ] as const;
 
@@ -42,7 +46,29 @@ export function MissionAndChronicle() {
   const [activeYearIdx, setActiveYearIdx] = useState(0);
   const [gavelStrikeSignal, setGavelStrikeSignal] = useState(0);
   const [impactRippleKey, setImpactRippleKey] = useState(0);
+  const [mountGavel3D, setMountGavel3D] = useState(false);
   const pendingYearIdxRef = useRef<number | null>(null);
+
+  // Pre-warm and mount 3D Three.js Gavel chunk cleanly as Chronicle approaches viewport
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setMountGavel3D(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void loadChronicleGavel3D();
+          setMountGavel3D(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "700px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Queue a chapter change that visually enacts at the EXACT millisecond the gavel hits the block!
   const requestChapterChange = useCallback((nextIdx: number) => {
@@ -487,7 +513,7 @@ export function MissionAndChronicle() {
             {/* Right: Uncluttered Chronicle Narrative + Gavel AS the Next Chapter Button */}
             <div className="lg:col-span-6 flex flex-col items-start gap-5">
               <span className="inline-block -rotate-1 bg-[#f1ede4] text-[#4e0b0c] font-serif italic font-semibold text-2xl px-4 py-1 rounded-[3px]">
-                Our Chronicle · 2023–2026
+                Our Chronicle, 2023 to 2026
               </span>
 
               <div
@@ -518,7 +544,7 @@ export function MissionAndChronicle() {
 
               <div className="flex flex-col gap-2.5 pt-1">
                 <p className="font-serif italic font-semibold text-2xl text-[#6a494a]">
-                  {activeMilestone.year} — {activeMilestone.tag}
+                  {activeMilestone.year} | {activeMilestone.tag}
                 </p>
 
                 <h2 className="font-display font-bold text-[clamp(2rem,3.4vw,2.95rem)] leading-[1.08] text-[#4e0b0c]">
@@ -546,17 +572,27 @@ export function MissionAndChronicle() {
                   <span>Prev</span>
                 </button>
 
-                <ChronicleGavel3D
-                  externalStrikeSignal={gavelStrikeSignal}
-                  onGavelClick={() => {
-                    const baseIdx = pendingYearIdxRef.current ?? activeYearIdx;
-                    requestChapterChange((baseIdx + 1) % HISTORY_MILESTONES.length);
-                  }}
-                  onStrikeImpact={handleGavelImpact}
-                  nextYearLabel={
-                    HISTORY_MILESTONES[(activeYearIdx + 1) % HISTORY_MILESTONES.length].year
-                  }
-                />
+                {mountGavel3D ? (
+                  <Suspense
+                    fallback={
+                      <div className="w-[205px] min-[400px]:w-[235px] sm:w-[285px] h-[140px] sm:h-[180px] shrink-0" />
+                    }
+                  >
+                    <ChronicleGavel3D
+                      externalStrikeSignal={gavelStrikeSignal}
+                      onGavelClick={() => {
+                        const baseIdx = pendingYearIdxRef.current ?? activeYearIdx;
+                        requestChapterChange((baseIdx + 1) % HISTORY_MILESTONES.length);
+                      }}
+                      onStrikeImpact={handleGavelImpact}
+                      nextYearLabel={
+                        HISTORY_MILESTONES[(activeYearIdx + 1) % HISTORY_MILESTONES.length].year
+                      }
+                    />
+                  </Suspense>
+                ) : (
+                  <div className="w-[205px] min-[400px]:w-[235px] sm:w-[285px] h-[140px] sm:h-[180px] shrink-0" />
+                )}
               </div>
             </div>
           </div>

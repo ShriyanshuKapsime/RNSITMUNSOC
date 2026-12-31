@@ -81,16 +81,16 @@ export function CoreCommitteeSection({ onBackHome }: CoreCommitteeSectionProps) 
               Club Members
             </h1>
             <span className="hidden sm:inline font-serif italic text-base text-[#6a494a]">
-              — Core Committee &amp; Six Committees
+              | Core Committee &amp; Four Committees
             </span>
           </div>
 
           <button
             type="button"
-            onClick={() => smoothScrollTo("#six-committees", 0)}
+            onClick={() => smoothScrollTo("#committees", 0)}
             className="editorial-link inline-flex items-center gap-1.5 font-arch font-bold text-[11px] uppercase tracking-[0.16em] text-[#4e0b0c] hover:text-[#6a494a] cursor-pointer"
           >
-            <span>Six Committees</span>
+            <span>Committees</span>
             <ArrowDown size={13} aria-hidden="true" />
           </button>
         </div>
@@ -100,7 +100,7 @@ export function CoreCommitteeSection({ onBackHome }: CoreCommitteeSectionProps) 
           <div className="flex items-center justify-center gap-3.5 mb-3 sm:mb-5">
             <span className="h-px flex-1 max-w-[96px] bg-[#4e0b0c]/20" />
             <span className="font-arch font-bold text-[10.5px] sm:text-xs uppercase tracking-[0.22em] text-[#4e0b0c]">
-              Core Committee · Executive Leadership
+              Core Committee | Executive Leadership
             </span>
             <span className="h-px flex-1 max-w-[96px] bg-[#4e0b0c]/20" />
           </div>

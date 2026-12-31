@@ -478,7 +478,7 @@ export function EventsDeckSection({ onOpenEventsPage }: EventsDeckSectionProps) 
                       <div className="flex flex-col gap-2.5 sm:gap-3">
                         <div className="flex items-start justify-between gap-3">
                           <span className="font-arch font-bold text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#6a494a]">
-                            {ev.dateLabel} · {ev.statusLabel}
+                            {ev.dateLabel} | {ev.statusLabel}
                           </span>
                           <span className="font-monument font-bold text-2xl sm:text-3xl leading-none text-[#4e0b0c]">
                             {ev.shortNum}
@@ -575,7 +575,7 @@ export function EventsDeckSection({ onOpenEventsPage }: EventsDeckSectionProps) 
                     {selectedEvent.edition}
                   </span>
                   <span className="font-arch font-semibold text-xs uppercase tracking-[0.14em] text-[#6a494a]">
-                    {selectedEvent.category} · {selectedEvent.statusLabel}
+                    {selectedEvent.category} | {selectedEvent.statusLabel}
                   </span>
                 </div>
 

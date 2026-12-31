@@ -680,7 +680,7 @@ export function ChronicleGavel3D({
         <span className="font-serif italic font-semibold text-base sm:text-lg text-[#4e0b0c]">
           Next
         </span>
-        <span className="text-[#4e0b0c]/35">·</span>
+        <span className="text-[#4e0b0c]/35" aria-hidden="true">|</span>
         <span className="font-monument font-bold text-sm sm:text-base tracking-wide text-[#4e0b0c]">
           {nextYearLabel}
         </span>

@@ -90,7 +90,7 @@ export function OrganicPortrait({
       className={`relative select-none ${className}`}
       style={{ aspectRatio: "260 / 268" }}
       role="img"
-      aria-label={`${member.name} — ${member.role}`}
+      aria-label={`${member.name}, ${member.role}`}
     >
       {/* Unified Hover Container: Crisp integer vertical lift (zero fractional scale blur, zero unhover snap!) */}
       <div className="relative w-full h-full transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
@@ -123,7 +123,7 @@ export function OrganicPortrait({
             {/* Primary Crisp Full-Color Native HTML Image (Direct HiDPI rasterization — zero GPU layer blur!) */}
             <img
               src={member.photo}
-              alt={`${member.name} — ${member.role}`}
+              alt={`${member.name}, ${member.role}`}
               loading={priority ? "eager" : "lazy"}
               decoding="async"
               fetchPriority={priority ? "high" : "auto"}

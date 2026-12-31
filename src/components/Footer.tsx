@@ -67,7 +67,7 @@ export function Footer({ currentPage, onNavigate }: FooterProps) {
           {/* Clean minimal top bar (no street address or pin code above MUNSOC) */}
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-4 sm:pb-6 border-b border-[#d4c8b2]/24 font-arch font-bold text-[11px] sm:text-sm uppercase tracking-[0.15em] sm:tracking-[0.18em] text-[#d4c8b2]">
             <span>RNSIT MUNSOC</span>
-            <span>Bengaluru · Est. 2023</span>
+            <span>Bengaluru | Est. 2023</span>
           </div>
 
           {/* Bold Custom-Crafted Monumental MUNSOC Vector Wordmark (Live Dove Perch Target) */}

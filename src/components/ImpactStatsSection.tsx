@@ -9,7 +9,7 @@ const ACHIEVEMENTS = [
     index: "01",
     metric: "10,587",
     title: "Plastic-Free Kadalekayi Parishe",
-    meta: "2,086 Participants · Dec 2026",
+    meta: "2,086 Participants | Dec 2026",
     detail:
       "Mobilized RNSIT with Climate Cell & Zero Waste Collective to craft 10,587 newspaper bags for Bengaluru's iconic groundnut fair.",
     image: "/photos/drive/kadlekayi-parishe-12.webp",
@@ -19,7 +19,7 @@ const ACHIEVEMENTS = [
     index: "02",
     metric: "150+",
     title: "RNSMUN'26 Flagship Summit",
-    meta: "6 Committees · ₹1L+ Prize Pool",
+    meta: "6 Committees | ₹1L+ Prize Pool",
     detail:
       "Convened inter-collegiate delegates across UNSC, UNHRC, DISEC, Lok Sabha, UNODC, and International Press over two intense days.",
     image: "/photos/drive/rnsmun-01.webp",
@@ -29,7 +29,7 @@ const ACHIEVEMENTS = [
     index: "03",
     metric: "170+",
     title: "Atlas Quiz & Qlue Quiz Club",
-    meta: "15+ Bengaluru Colleges · 2024–2026",
+    meta: "15+ Bengaluru Colleges | 2024 to 2026",
     detail:
       "Expanded intercollegiate geopolitics quizzing across Bengaluru and founded the dedicated Qlue Quiz Club in 2026.",
     image: "/photos/atlas-1.webp",
@@ -39,7 +39,7 @@ const ACHIEVEMENTS = [
     index: "04",
     metric: "60+",
     title: "Active Student Secretariat",
-    meta: "6 Specialized Wings · 10+ Hosted Events",
+    meta: "6 Specialized Wings | 10+ Hosted Events",
     detail:
       "Three editions of Nexus IntraMUN, weekly mock-council training sessions, campus stormwater audits, and nature initiatives since 2023.",
     image: "/photos/drive/rnsmun-13.webp",

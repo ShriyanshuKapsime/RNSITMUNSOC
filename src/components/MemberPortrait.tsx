@@ -60,7 +60,7 @@ export function MemberPortrait({
       <div className="relative w-full h-full overflow-hidden">
         <SafeImage
           src={member.photo}
-          alt={`${member.name} — ${member.role}`}
+          alt={`${member.name}, ${member.role}`}
           loading={loading}
           fallbackTitle={member.name}
           className={`${className} object-cover`}
@@ -85,7 +85,7 @@ export function MemberPortrait({
       className={`relative overflow-hidden select-none ${className}`}
       style={{ background: pal.bg }}
       role="img"
-      aria-label={`${member.name} — ${member.role} (portrait placeholder)`}
+      aria-label={`${member.name}, ${member.role} (portrait placeholder)`}
     >
       {/* Subtle overhead studio portrait rim light */}
       <div

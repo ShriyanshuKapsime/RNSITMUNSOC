@@ -1,5 +1,5 @@
+import { CommitteesShowcaseSection } from "../components/CommitteesShowcaseSection";
 import { CoreCommitteeSection } from "../components/CoreCommitteeSection";
-import { SixCommitteesSection } from "../components/SixCommitteesSection";
 
 interface TeamsPageProps {
   onBackHome: () => void;
@@ -8,11 +8,11 @@ interface TeamsPageProps {
 export function TeamsPage({ onBackHome }: TeamsPageProps) {
   return (
     <div className="min-h-screen bg-[#e6dfd1]">
-      {/* CATEGORY 1: Subtle Club Members Header + Stable President & VP + Compact Asymmetric Core Parallax */}
+      {/* CATEGORY 1: Subtle Club Members Header + Stable President & VP + Painterly Core Thread */}
       <CoreCommitteeSection onBackHome={onBackHome} />
 
-      {/* CATEGORY 2: Six Committees ("Our Team" Editorial Typographic Portrait Collage) */}
-      <SixCommitteesSection />
+      {/* CATEGORY 2: Four Cinematic Committee Cards -> Full-Screen Editorial Roster Overlays */}
+      <CommitteesShowcaseSection />
     </div>
   );
 }

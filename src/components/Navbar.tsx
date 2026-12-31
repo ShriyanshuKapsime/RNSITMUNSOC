@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 
 export type PageRoute = "home" | "events" | "teams" | "resources";
@@ -69,9 +70,10 @@ const THEME_STYLES: Record<
 interface NavbarProps {
   currentPage: PageRoute;
   onNavigate: (page: PageRoute) => void;
+  onPrefetch?: (page: PageRoute) => void;
 }
 
-export function Navbar({ currentPage, onNavigate }: NavbarProps) {
+export function Navbar({ currentPage, onNavigate, onPrefetch }: NavbarProps) {
   const [theme, setTheme] = useState<NavTheme>("alabaster");
 
   useEffect(() => {
@@ -137,7 +139,7 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
         <button
           type="button"
           onClick={() => onNavigate("home")}
-          aria-label="RNSIT Model United Nations Society — return to home"
+          aria-label="RNSIT Model United Nations Society, return to home"
           title="Return to RNSIT MUNSOC Home"
           className={`pointer-events-auto inline-flex items-center px-2.5 min-[400px]:px-3 sm:px-4 py-1 sm:py-1.5 rounded-full border transition-all duration-400 hover:scale-[1.02] cursor-pointer shrink-0 ${styles.logoFrame}`}
         >
@@ -148,6 +150,8 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
                 : "/rnsit-munsoc-logo-bordeaux-slate.webp"
             }
             alt="RNSIT Model United Nations Society"
+            loading="eager"
+            fetchPriority="high"
             decoding="async"
             className="h-5 min-[400px]:h-6 sm:h-8 w-auto max-w-[114px] min-[400px]:max-w-[146px] sm:max-w-[235px] object-contain select-none"
           />
@@ -165,12 +169,32 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
+                onMouseEnter={() => onPrefetch?.(item.id)}
+                onFocus={() => onPrefetch?.(item.id)}
                 aria-current={isActive ? "page" : undefined}
-                className={`px-2 min-[400px]:px-2.5 sm:px-5 py-1.5 rounded-full font-arch font-bold text-[0.66rem] min-[400px]:text-[0.74rem] sm:text-[0.88rem] uppercase tracking-[0.06em] min-[400px]:tracking-[0.09em] sm:tracking-[0.14em] transition-all duration-350 cursor-pointer whitespace-nowrap ${
-                  isActive ? styles.activeLink : styles.idleLink
+                className={`relative px-2 min-[400px]:px-2.5 sm:px-5 py-1.5 rounded-full font-arch font-bold text-[0.66rem] min-[400px]:text-[0.74rem] sm:text-[0.88rem] uppercase tracking-[0.06em] min-[400px]:tracking-[0.09em] sm:tracking-[0.14em] transition-colors duration-300 cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? styles.isDark
+                      ? "text-[#4e0b0c]"
+                      : "text-[#f1ede4]"
+                    : styles.idleLink
                 }`}
               >
-                {item.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="munsoc-nav-active-pill"
+                    transition={{
+                      type: "spring",
+                      stiffness: 380,
+                      damping: 32,
+                      mass: 0.78,
+                    }}
+                    className={`absolute inset-0 rounded-full ${
+                      styles.isDark ? "bg-[#f1ede4]" : "bg-[#4e0b0c]"
+                    }`}
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}

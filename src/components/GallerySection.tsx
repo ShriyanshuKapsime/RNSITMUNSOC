@@ -6,6 +6,7 @@ import { CINEMA_EASE, SCRUB_WEIGHT, getGsap, pauseSmoothScroll } from "../lib/gs
 import { wrapIndex } from "../utils/deckLogic";
 import { stepInertialScalar } from "../utils/springPhysics";
 import { MorningMistHorizonSvg } from "./DiplomaticArt";
+import { InfiniteSocietyGalleryModal } from "./InfiniteSocietyGallery";
 import { SafeImage } from "./SafeImage";
 
 const SPOTLIGHT_PLATES = GALLERY_PLATES.slice(0, 12);
@@ -162,23 +163,24 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
   }, [withCurtainRise]);
 
   useEffect(() => {
-    const anyModal = lightboxIdx !== null || archiveOpen;
-    pauseSmoothScroll(anyModal);
-    if (!anyModal) return;
+    if (lightboxIdx === null) return;
+    pauseSmoothScroll(true);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (lightboxIdx !== null) setLightboxIdx(null);
-        else setArchiveOpen(false);
-      } else if (lightboxIdx !== null && e.key === "ArrowRight") {
+        setLightboxIdx(null);
+      } else if (e.key === "ArrowRight") {
         setLightboxIdx((prev) => (prev === null ? null : wrapIndex(prev + 1, GALLERY_PLATES.length)));
-      } else if (lightboxIdx !== null && e.key === "ArrowLeft") {
+      } else if (e.key === "ArrowLeft") {
         setLightboxIdx((prev) => (prev === null ? null : wrapIndex(prev - 1, GALLERY_PLATES.length)));
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIdx, archiveOpen]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      pauseSmoothScroll(false);
+    };
+  }, [lightboxIdx]);
 
   const openPlate = (plate: GalleryPlate) => {
     const idx = GALLERY_PLATES.findIndex((p) => p.id === plate.id);
@@ -232,9 +234,15 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
             <button
               type="button"
               onClick={() => setArchiveOpen(true)}
-              className="editorial-link self-start md:self-auto font-arch font-bold text-sm uppercase tracking-[0.14em] text-[#4e0b0c] hover:text-[#6a494a] cursor-pointer py-1"
+              className="diplomatic-btn group self-start md:self-auto inline-flex items-center gap-2.5 rounded-full bg-[#5f839e] text-[#f1ede4] hover:bg-[#4e0b0c] px-5 py-2.5 font-arch font-bold text-xs sm:text-[13px] uppercase tracking-[0.16em] shadow-[0_12px_26px_-10px_rgba(95,131,158,0.65)] hover:shadow-[0_16px_30px_-10px_rgba(78,11,12,0.55)] cursor-pointer"
             >
-              Open full gallery →
+              <span>Open full gallery</span>
+              <ArrowRight
+                size={15}
+                strokeWidth={2}
+                aria-hidden="true"
+                className="transition-transform duration-300 group-hover:translate-x-1"
+              />
             </button>
           </div>
 
@@ -365,62 +373,11 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
         </div>
       </section>
 
-      {/* Full Photographic Archive Modal — Portaled to document.body so it ALWAYS opens cleanly full-screen! */}
-      {archiveOpen &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Photographic Archive"
-            data-lenis-prevent
-            className="animate-modal-backdrop fixed inset-0 z-[95] bg-[#360708]/84 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-6"
-            onClick={() => setArchiveOpen(false)}
-          >
-            <div
-              className="animate-modal-sheet bg-[#f1ede4] text-[#2a1415] max-w-6xl w-full h-[90vh] flex flex-col rounded-[24px] shadow-2xl border border-[#4e0b0c]/18 overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="shrink-0 flex items-center justify-between gap-4 px-6 sm:px-8 py-5 border-b border-[#4e0b0c]/14 bg-[#f1ede4]">
-                <div>
-                  <span className="font-serif italic font-semibold text-lg text-[#6a494a]">
-                    Society Gallery
-                  </span>
-                  <h3 className="font-display font-bold text-2xl sm:text-3xl text-[#4e0b0c] leading-tight">
-                    Photographic Archive
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close photographic archive"
-                  onClick={() => setArchiveOpen(false)}
-                  className="w-10 h-10 rounded-full border border-[#4e0b0c]/22 inline-flex items-center justify-center hover:bg-[#4e0b0c] hover:text-[#f1ede4] transition-colors cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-5 sm:p-7">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {GALLERY_PLATES.map((plate, idx) => (
-                    <button
-                      key={plate.id}
-                      type="button"
-                      onClick={() => setLightboxIdx(idx)}
-                      className="group relative aspect-[16/10] overflow-hidden rounded-xl bg-[#d4c8b2] cursor-pointer shadow-sm"
-                    >
-                      <SafeImage
-                        src={plate.image}
-                        alt={plate.imageAlt}
-                        className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* Full Photographic Archive Modal — Infinite Self-Moving + Draggable Randomized Gallery */}
+      <InfiniteSocietyGalleryModal
+        open={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+      />
 
       {/* Lightbox — Portaled to document.body for crisp full-screen presentation */}
       {lightboxIdx !== null &&

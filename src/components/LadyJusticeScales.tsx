@@ -377,6 +377,7 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
           <img
             src="/art/brass-scale-beam.webp"
             alt=""
+            loading="lazy"
             decoding="async"
             className="w-full h-full object-contain brightness-0"
             draggable={false}
@@ -394,6 +395,7 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
             <img
               src="/art/brass-scale-pan.webp"
               alt=""
+              loading="lazy"
               decoding="async"
               className="w-full h-auto block brightness-0"
               style={{ transform: `translate(-${PAN_RING_X}%, -${PAN_RING_Y}%)` }}
@@ -413,6 +415,7 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
             <img
               src="/art/brass-scale-pan.webp"
               alt=""
+              loading="lazy"
               decoding="async"
               className="w-full h-auto block brightness-0"
               style={{ transform: `translate(-${100 - PAN_RING_X}%, -${PAN_RING_Y}%) scaleX(-1)` }}
@@ -484,6 +487,7 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
             <img
               src="/art/brass-scale-pan.webp"
               alt=""
+              loading="lazy"
               decoding="async"
               draggable={false}
               style={{ transform: `translate(-${PAN_RING_X}%, -${PAN_RING_Y}%)` }}
@@ -518,6 +522,7 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
             <img
               src="/art/brass-scale-pan.webp"
               alt=""
+              loading="lazy"
               decoding="async"
               draggable={false}
               style={{ transform: `translate(-${100 - PAN_RING_X}%, -${PAN_RING_Y}%) scaleX(-1)` }}
@@ -529,6 +534,7 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
           <img
             src="/art/brass-scale-beam.webp"
             alt=""
+            loading="lazy"
             decoding="async"
             draggable={false}
             className="relative z-20 w-full h-full object-contain drop-shadow-[4px_7px_9px_rgba(42,20,21,0.26)]"

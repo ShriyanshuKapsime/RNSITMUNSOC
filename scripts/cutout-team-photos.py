@@ -51,8 +51,8 @@ DEFAULT_RAW_DIR = ROOT / "team-photos-raw"
 DEFAULT_OUT_DIR = ROOT / "public" / "photos" / "team"
 SUPPORTED_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".bmp", ".tif", ".tiff"}
 
-TARGET_W = 440
-TARGET_H = 466  # 2.9x Retina density for 148px cards, lightweight VRAM & crisp HiDPI detail
+TARGET_W = 680
+TARGET_H = 720  # Crisp 2x Retina sharpness even on full-screen committee cards (~35-55 KB WebP)
 
 
 def slugify(name: str) -> str:
@@ -204,12 +204,12 @@ def compute_chest_up_crop(
         chin_y = fy + fh
         head_h = max(fh * 1.15, float(chin_y - crown_y))
 
-        # Chest-up crop: head occupies ~40% of frame height -> natural editorial bust framing
-        crop_top = max(0, int(crown_y - head_h * 0.07))
-        desired_bottom = int(crown_y + head_h * 2.55)
+        # Chest-up crop: head occupies ~43% of frame height -> commanding editorial bust framing (never tiny!)
+        crop_top = max(0, int(crown_y - head_h * 0.06))
+        desired_bottom = int(crown_y + head_h * 2.25)
         crop_bottom = min(fg_y1 + 1, desired_bottom)
         # If the photo was already tight chest-up, keep all available torso to bottom
-        if fg_y1 - crop_top < head_h * 2.75:
+        if fg_y1 - crop_top < head_h * 2.45:
             crop_bottom = fg_y1 + 1
     else:
         # Fallback without face detector: if full-body (tall aspect), take upper 48% bust
