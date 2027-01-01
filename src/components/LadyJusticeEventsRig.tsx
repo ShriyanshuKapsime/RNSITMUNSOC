@@ -15,7 +15,6 @@ import {
 } from "../utils/blindfoldClothRig";
 import { decodeImageUrl } from "../utils/imagePreloader";
 import {
-  computeMotionBlurPx,
   createInitialScaleState,
   stepScalePhysics,
   type ScalePhysicsState,
@@ -600,23 +599,12 @@ export function LadyJusticeEventsRig({
       const leftLocalAngle = -beamAngle + physics.leftPanAngle;
       const rightLocalAngle = -beamAngle + physics.rightPanAngle;
 
-      const beamSpecular = 1 + Math.max(-0.07, Math.min(0.08, -beamAngle * 0.0045));
-      const leftSpecular = 1 + Math.max(-0.06, Math.min(0.07, -physics.leftPanAngle * 0.005));
-      const rightSpecular = 1 + Math.max(-0.06, Math.min(0.07, physics.rightPanAngle * 0.005));
-
-      const beamBlur = computeMotionBlurPx(physics.beamVel, 0.85);
-      const leftBlur = computeMotionBlurPx(physics.leftPanVel + physics.beamVel * 0.6, 1.0);
-      const rightBlur = computeMotionBlurPx(physics.rightPanVel + physics.beamVel * 0.6, 1.0);
-
       const shadowShiftX = 8 + beamAngle * 0.28;
       const shadowShiftY = 12 + Math.abs(beamAngle) * 0.14;
 
+      // Pure GPU compositor transform updates ONLY (zero per-frame .style.filter rasterization!)
       if (beamRef.current) {
         beamRef.current.style.transform = `rotate(${beamAngle.toFixed(3)}deg)`;
-        beamRef.current.style.filter =
-          beamBlur > 0.08
-            ? `brightness(${beamSpecular.toFixed(3)}) blur(${beamBlur.toFixed(2)}px)`
-            : `brightness(${beamSpecular.toFixed(3)})`;
       }
       if (beamShadowRef.current) {
         beamShadowRef.current.style.transform = `translate3d(${shadowShiftX.toFixed(
@@ -625,17 +613,9 @@ export function LadyJusticeEventsRig({
       }
       if (leftPanRef.current) {
         leftPanRef.current.style.transform = `rotate(${leftLocalAngle.toFixed(3)}deg)`;
-        leftPanRef.current.style.filter =
-          leftBlur > 0.08
-            ? `brightness(${leftSpecular.toFixed(3)}) blur(${leftBlur.toFixed(2)}px)`
-            : `brightness(${leftSpecular.toFixed(3)})`;
       }
       if (rightPanRef.current) {
         rightPanRef.current.style.transform = `rotate(${rightLocalAngle.toFixed(3)}deg)`;
-        rightPanRef.current.style.filter =
-          rightBlur > 0.08
-            ? `brightness(${rightSpecular.toFixed(3)}) blur(${rightBlur.toFixed(2)}px)`
-            : `brightness(${rightSpecular.toFixed(3)})`;
       }
       if (leftPanShadowRef.current) {
         leftPanShadowRef.current.style.transform = `rotate(${leftLocalAngle.toFixed(3)}deg)`;

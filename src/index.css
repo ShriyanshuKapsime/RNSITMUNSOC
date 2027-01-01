@@ -355,58 +355,7 @@ h1, h2, h3, h4 {
   animation: slow-spin-reverse 64s linear infinite;
 }
 
-/* Seamless infinite painterly Sky-Slate brush current flowing left -> right */
-@keyframes paint-flow-400 {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -400;
-  }
-}
-
-@keyframes paint-flow-280 {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -280;
-  }
-}
-
-@keyframes paint-flow-220 {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -220;
-  }
-}
-
-@keyframes paint-flow-160 {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -160;
-  }
-}
-
-.animate-paint-flow-primary {
-  animation: paint-flow-400 7.2s linear infinite;
-}
-
-.animate-paint-flow-deep {
-  animation: paint-flow-280 5.4s linear infinite;
-}
-
-.animate-paint-flow-bristle {
-  animation: paint-flow-220 4.6s linear infinite;
-}
-
-.animate-paint-flow-sheen {
-  animation: paint-flow-160 3.8s linear infinite;
-}
+/* Curve-following brushstroke currents now run via GPU curve-UV WebGL shader (`GpuBrushstrokeRibbon`) */
 
 /* Living mirrored amphitheater bloom motion around the central UN heart (600, 568) */
 /* Left wing rotates +deg (upward bloom), Right wing rotates -deg (symmetrical upward bloom) */
@@ -523,10 +472,6 @@ h1, h2, h3, h4 {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-committee-plate,
-  .animate-paint-flow-primary,
-  .animate-paint-flow-deep,
-  .animate-paint-flow-bristle,
-  .animate-paint-flow-sheen,
   .hero-wing-outer-l,
   .hero-wing-outer-r,
   .hero-wing-inner-l,

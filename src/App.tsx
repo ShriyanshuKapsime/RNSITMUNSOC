@@ -21,6 +21,7 @@ const loadEventsPage = () => import("./pages/EventsPage");
 const loadResourcesPage = () => import("./pages/ResourcesPage");
 const loadTeamsPage = () => import("./pages/TeamsPage");
 const loadDiplomaticDove = () => import("./components/DiplomaticDoveOverlay");
+const loadChronicleGavel = () => import("./components/ChronicleGavel3D");
 
 const EventsPage = lazy(() => loadEventsPage().then((m) => ({ default: m.EventsPage })));
 const ResourcesPage = lazy(() => loadResourcesPage().then((m) => ({ default: m.ResourcesPage })));
@@ -168,12 +169,28 @@ export default function App() {
     };
     window.addEventListener("load", onLoad);
 
-    // Quietly pre-warm secondary route bundles on idle so switching pages never flashes fallback
+    // Quietly pre-warm secondary route bundles + upcoming landing-section assets after Hero entrance completes
+    // so scrolling into About/Chronicle/Events shows zero blank frames and zero chunk fetch hiccups!
     const warmId = window.setTimeout(() => {
+      void loadChronicleGavel();
+      prewarmImagesImmediate([
+        "/art/lady-justice-statue.webp",
+        "/art/lady-justice-cloak.webp",
+        "/art/brass-scale-beam.webp",
+        "/art/brass-scale-pan.webp",
+        "/art/gavel-walnut-albedo.webp",
+        "/art/gavel-walnut-bump.webp",
+        "/art/gavel-brass-albedo.webp",
+        "/art/gavel-brass-roughness.webp",
+        "/photos/journey/inauguration-2023.webp",
+        "/photos/journey/nexus-1-2024.webp",
+        "/photos/drive/stormwater-audits-01.webp",
+        "/photos/journey/rnsmun-2026.webp",
+      ]);
       void loadEventsPage();
       void loadTeamsPage();
       void loadResourcesPage();
-    }, 1200);
+    }, 1450);
 
     // Defer Three.js Peace Dove overlay until first scroll or quiet idle so Hero initial JS stays lean
     const mountDove = () => setMountDoveOverlay(true);

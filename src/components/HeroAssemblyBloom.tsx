@@ -1,6 +1,41 @@
 import { useEffect, useRef } from "react";
+import type { CubicBezierSegment } from "../utils/brushRibbonMesh";
 import { computeWavingFlagPaths, type FlagWaveSpec } from "../utils/flagWave";
 import { stepInertialScalar } from "../utils/springPhysics";
+import {
+  GpuBrushstrokeRibbon,
+  type BrushStrokeLayerSpec,
+} from "./GpuBrushstrokeRibbon";
+
+const HERO_PAINT_CLIP_PATH =
+  "M -70 446 C 35 438, 128 424, 194 352 C 258 282, 326 226, 444 205 C 520 191, 588 156, 656 128 C 710 106, 756 100, 806 101 C 864 102, 926 130, 998 164 C 1068 196, 1138 202, 1220 196 C 1312 189, 1398 152, 1484 104 C 1548 68, 1608 34, 1670 8 L 1670 28 C 1604 56, 1540 94, 1474 130 C 1390 176, 1306 210, 1218 214 C 1134 218, 1060 206, 988 176 C 918 147, 862 128, 804 131 C 752 134, 704 146, 648 168 C 584 193, 520 212, 448 223 C 336 240, 266 296, 202 366 C 134 438, 36 450, -70 456 Z";
+
+const HERO_PAINT_MASK_URI = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 572' preserveAspectRatio='none'><path d='${HERO_PAINT_CLIP_PATH}' fill='#000'/></svg>`
+)}")`;
+
+const HERO_WAVE_VIEWBOX: readonly [number, number, number, number] = [0, 0, 1600, 572];
+
+/** Exact piecewise cubic Bézier centerline of `#heroBlueWaveGuide` */
+const HERO_WAVE_SEGMENTS: readonly CubicBezierSegment[] = [
+  { p0: [-70, 451], p1: [136, 436], p2: [238, 248], p3: [446, 212] },
+  { p0: [446, 212], p1: [584, 188], p2: [668, 118], p3: [804, 117] },
+  { p0: [804, 117], p1: [940, 116], p2: [1052, 210], p3: [1219, 203] },
+  { p0: [1219, 203], p1: [1387, 196], p2: [1497, 95], p3: [1670, 18] },
+];
+
+/** Exact 4 curve-following pigment & alabaster bristle strokes evaluated on GPU */
+const HERO_BRUSH_LAYERS: readonly [
+  BrushStrokeLayerSpec,
+  BrushStrokeLayerSpec,
+  BrushStrokeLayerSpec,
+  BrushStrokeLayerSpec,
+] = [
+  { color: [106 / 255, 144 / 255, 174 / 255], opacity: 0.64, width: 16, dash: 240, gap: 160, offsetY: 0, durationSec: 7.2 },
+  { color: [79 / 255, 121 / 255, 154 / 255], opacity: 0.55, width: 7, dash: 130, gap: 150, offsetY: 4, durationSec: 5.4 },
+  { color: [244 / 255, 240 / 255, 232 / 255], opacity: 0.82, width: 2.8, dash: 88, gap: 132, offsetY: -3, durationSec: 4.6 },
+  { color: [229 / 255, 239 / 255, 246 / 255], opacity: 0.74, width: 1.8, dash: 54, gap: 106, offsetY: 2, durationSec: 3.8 },
+];
 
 interface FlagConfig extends FlagWaveSpec {
   id: string;
@@ -369,15 +404,10 @@ export function HeroAssemblyBloom({
             <stop offset="50%" stopColor="#B8CDDC" stopOpacity="0.48" />
             <stop offset="100%" stopColor="#C8D8E4" stopOpacity="0.34" />
           </linearGradient>
-          {/* Hardware-accelerated organic hand-painted brushstroke contour clip (0.05ms vs 18ms feTurbulence!) */}
+          {/* Hardware-accelerated organic hand-painted brushstroke contour clip */}
           <clipPath id="heroPaintBrushClip">
-            <path d="M -70 446 C 35 438, 128 424, 194 352 C 258 282, 326 226, 444 205 C 520 191, 588 156, 656 128 C 710 106, 756 100, 806 101 C 864 102, 926 130, 998 164 C 1068 196, 1138 202, 1220 196 C 1312 189, 1398 152, 1484 104 C 1548 68, 1608 34, 1670 8 L 1670 28 C 1604 56, 1540 94, 1474 130 C 1390 176, 1306 210, 1218 214 C 1134 218, 1060 206, 988 176 C 918 147, 862 128, 804 131 C 752 134, 704 146, 648 168 C 584 193, 520 212, 448 223 C 336 240, 266 296, 202 366 C 134 438, 36 450, -70 456 Z" />
+            <path d={HERO_PAINT_CLIP_PATH} />
           </clipPath>
-          {/* Reusable centerpiece S-wave path for infinitely streaming painterly brush bands */}
-          <path
-            id="heroBlueWaveGuide"
-            d="M -70 451 C 136 436, 238 248, 446 212 C 584 188, 668 118, 804 117 C 940 116, 1052 210, 1219 203 C 1387 196, 1497 95, 1670 18"
-          />
         </defs>
 
         {/* Soft translucent watercolor outer halo & feathered dry-brush edge (zero filter cost!) */}
@@ -404,49 +434,9 @@ export function HeroAssemblyBloom({
           strokeLinecap="round"
         />
 
-        {/* GPU-Clipped Painterly Sky-Slate Brushstroke + Infinitely Streaming Pigment & Bristle Currents */}
+        {/* Static Base Sky-Slate Brushstroke Body (animated pigment & bristle currents run on GPU layer above) */}
         <g clipPath="url(#heroPaintBrushClip)">
-          <rect x="-80" y="0" width="1760" height="470" fill="url(#paintStrikeGrad)" opacity="0.76" />
-
-          <use
-            href="#heroBlueWaveGuide"
-            stroke="#6A90AE"
-            strokeWidth="16"
-            strokeDasharray="240 160"
-            strokeLinecap="round"
-            opacity="0.64"
-            className="animate-paint-flow-primary"
-          />
-          <use
-            href="#heroBlueWaveGuide"
-            stroke="#4F799A"
-            strokeWidth="7"
-            strokeDasharray="130 150"
-            strokeLinecap="round"
-            opacity="0.55"
-            transform="translate(0 4)"
-            className="animate-paint-flow-deep"
-          />
-          <use
-            href="#heroBlueWaveGuide"
-            stroke="#F4F0E8"
-            strokeWidth="2.8"
-            strokeDasharray="88 132"
-            strokeLinecap="round"
-            opacity="0.82"
-            transform="translate(0 -3)"
-            className="animate-paint-flow-bristle"
-          />
-          <use
-            href="#heroBlueWaveGuide"
-            stroke="#E5EFF6"
-            strokeWidth="1.8"
-            strokeDasharray="54 106"
-            strokeLinecap="round"
-            opacity="0.74"
-            transform="translate(0 2)"
-            className="animate-paint-flow-sheen"
-          />
+          <rect x="-80" y="0" width="1760" height="470" fill="url(#paintStrikeGrad)" opacity="0.78" />
         </g>
 
         {/* Calm STATIONARY Old Bordeaux fine dashed meridian underneath */}
@@ -459,6 +449,16 @@ export function HeroAssemblyBloom({
           strokeLinecap="round"
         />
       </svg>
+
+      {/* Curve-Following GPU Brushstroke Ribbon (exact Bézier tangent fidelity, 0 CPU SVG repaints!) */}
+      <GpuBrushstrokeRibbon
+        segments={HERO_WAVE_SEGMENTS}
+        viewBox={HERO_WAVE_VIEWBOX}
+        layers={HERO_BRUSH_LAYERS}
+        maskImage={HERO_PAINT_MASK_URI}
+        startDelayMs={380}
+        className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[104vw] min-w-full h-full pointer-events-none z-[1] overflow-hidden"
+      />
 
       {/* ================================================================= */}
       {/* CENTERED ARCHITECTURAL GENERAL ASSEMBLY, 7 FLAGS & UN MEDALLION   */}

@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { smoothScrollTo } from "../lib/gsapSetup";
+import { getGsap, smoothScrollTo } from "../lib/gsapSetup";
+import {
+  measureDocumentRect,
+  measureThemeBands,
+  type CachedThemeBand,
+} from "../utils/scrollAnchors";
 
 const LANDING_SECTIONS = [
   { id: "top", targetId: "top", label: "Home" },
@@ -32,31 +37,40 @@ export function LandingSectionNav() {
   const [onDarkBg, setOnDarkBg] = useState<boolean>(false);
 
   useEffect(() => {
-    let themed = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
+    const { ScrollTrigger } = getGsap();
+    let bands: CachedThemeBand[] = [];
+    let anchors: { id: string; top: number }[] = [];
+    let cachedVh = window.innerHeight || 800;
     let rafPending = false;
 
-    const runCheck = () => {
-      rafPending = false;
-      const probe = window.innerHeight * 0.45;
-      let matched = "top";
+    const refreshGeometry = () => {
+      cachedVh = window.innerHeight || 800;
+      bands = measureThemeBands();
+      const nextAnchors: { id: string; top: number }[] = [];
       for (const sec of LANDING_SECTIONS) {
         const el = resolveScrollAnchor(sec.targetId);
         if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= probe) {
-          matched = sec.id;
+        nextAnchors.push({ id: sec.id, top: measureDocumentRect(el).top });
+      }
+      anchors = nextAnchors;
+    };
+
+    const runCheck = () => {
+      rafPending = false;
+      if (anchors.length === 0) refreshGeometry();
+      const docProbe = window.scrollY + cachedVh * 0.45;
+      let matched = "top";
+      for (let i = 0; i < anchors.length; i++) {
+        if (anchors[i].top <= docProbe) {
+          matched = anchors[i].id;
         }
       }
       setActiveId((prev) => (prev === matched ? prev : matched));
 
-      if (themed.length === 0) {
-        themed = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
-      }
-      for (let i = themed.length - 1; i >= 0; i--) {
-        const rect = themed[i].getBoundingClientRect();
-        if (rect.top <= probe && rect.bottom >= probe) {
-          const t = themed[i].dataset.navTheme;
-          const dark = t === "mauve" || t === "bordeaux";
+      for (let i = bands.length - 1; i >= 0; i--) {
+        const b = bands[i];
+        if (b.top <= docProbe && b.bottom >= docProbe) {
+          const dark = b.theme === "mauve" || b.theme === "bordeaux";
           setOnDarkBg((prev) => (prev === dark ? prev : dark));
           return;
         }
@@ -71,22 +85,22 @@ export function LandingSectionNav() {
       }
     };
 
-    const onResize = () => {
-      themed = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
+    const onLayoutChange = () => {
+      refreshGeometry();
       onScroll();
     };
 
+    refreshGeometry();
     runCheck();
-    const t = window.setTimeout(() => {
-      themed = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
-      runCheck();
-    }, 400);
+    const t = window.setTimeout(onLayoutChange, 400);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("resize", onLayoutChange, { passive: true });
+    ScrollTrigger.addEventListener("refresh", onLayoutChange);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", onLayoutChange);
+      ScrollTrigger.removeEventListener("refresh", onLayoutChange);
     };
   }, []);
 

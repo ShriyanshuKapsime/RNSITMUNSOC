@@ -38,7 +38,7 @@ test("Four Committees roster maps all real 2026-27 members with alternating Maro
   assert.equal(COMMITTEES_ROSTER[0].overlayLayout, "wall");
   assert.equal(COMMITTEES_ROSTER[0].members.length, 35);
   assert.equal(COMMITTEES_ROSTER[1].members.length, 4);
-  assert.equal(COMMITTEES_ROSTER[2].members.length, 3);
+  assert.equal(COMMITTEES_ROSTER[2].members.length, 5);
   assert.equal(COMMITTEES_ROSTER[3].members.length, 5);
 
   const delegationWithPhotos = COMMITTEES_ROSTER[0].members.filter((m) => Boolean(m.photo)).length;

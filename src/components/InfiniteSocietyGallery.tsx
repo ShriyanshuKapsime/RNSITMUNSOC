@@ -5,6 +5,7 @@ import { GALLERY_PLATES, type GalleryPlate } from "../data/societyData";
 import { pauseSmoothScroll } from "../lib/gsapSetup";
 import { wrapIndex } from "../utils/deckLogic";
 import { pickRandomizedGalleryBatch } from "../utils/galleryShuffle";
+import { getResponsiveSrcSet } from "../utils/responsiveImage";
 import {
   DraggableContainer,
   GridBody,
@@ -51,6 +52,8 @@ function InfiniteGalleryTile({
       >
         <img
           src={plate.image}
+          srcSet={getResponsiveSrcSet(plate.image)}
+          sizes="(max-width: 640px) 240px, 360px"
           alt={plate.imageAlt}
           loading="lazy"
           decoding="async"

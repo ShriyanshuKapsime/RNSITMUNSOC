@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
+import { getGsap } from "../lib/gsapSetup";
+import { measureDocumentRect } from "../utils/scrollAnchors";
 import {
-  computeMotionBlurPx,
   createInitialScaleState,
   stepInertialScalar,
   stepScalePhysics,
@@ -57,11 +58,9 @@ const PAN_RING_Y = 5.45;
  *       micro-breeze simulation isolated exclusively to the Bordeaux wool cloak.
  */
 export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeScalesProps) {
-  const uid = useId().replace(/:/g, "");
-  const clothFilterId = `cloak-breeze-${uid}`;
-
   const rootRef = useRef<HTMLDivElement>(null);
   const statueGroupRef = useRef<HTMLDivElement>(null);
+  const cloakRef = useRef<HTMLImageElement>(null);
   const lightSweepRef = useRef<HTMLDivElement>(null);
 
   const beamRef = useRef<HTMLDivElement>(null);
@@ -70,9 +69,6 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
   const rightPanRef = useRef<HTMLDivElement>(null);
   const leftPanShadowRef = useRef<HTMLDivElement>(null);
   const rightPanShadowRef = useRef<HTMLDivElement>(null);
-
-  const turbulenceRef = useRef<SVGFETurbulenceElement>(null);
-  const displacementRef = useRef<SVGFEDisplacementMapElement>(null);
 
   // Interactive click / touch impulse & decaying lever-arm tilt bias
   const userTorqueRef = useRef<{ impulse: number; leftPanKick: number; rightPanKick: number; bias: number }>({
@@ -115,24 +111,47 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
+    const { ScrollTrigger } = getGsap();
     const rootEl = rootRef.current;
     let rafId = 0;
     let isVisible = false;
     let lastTs = performance.now();
     let lastScrollY = window.scrollY;
-    let lastCloakTs = 0;
     let physics: ScalePhysicsState = createInitialScaleState();
     let smoothScrollVel = 0;
     let clothPhase = 0;
     let parallaxY = 0;
 
-    // Gentle hover nudge when cursor moves nearby on desktop (only processed while About is visible)
+    // Cache document-space rects on mount/resize/ScrollTrigger refresh (ZERO gBCR in tick or pointermove!)
+    let cachedTriggerTop = 0;
+    let cachedTriggerHeight = 800;
+    let cachedRootLeft = 0;
+    let cachedRootWidth = 420;
+    let cachedVh = window.innerHeight || 800;
+
+    const remeasure = () => {
+      cachedVh = window.innerHeight || 800;
+      const tEl = triggerRef.current || rootRef.current;
+      if (tEl) {
+        const tr = measureDocumentRect(tEl);
+        cachedTriggerTop = tr.top;
+        cachedTriggerHeight = Math.max(1, tr.height);
+      }
+      if (rootRef.current) {
+        const rr = measureDocumentRect(rootRef.current);
+        cachedRootLeft = rr.left;
+        cachedRootWidth = Math.max(1, rr.width);
+      }
+    };
+    remeasure();
+    window.addEventListener("resize", remeasure, { passive: true });
+    ScrollTrigger.addEventListener("refresh", remeasure);
+
+    // Gentle hover nudge when cursor moves nearby on desktop (uses cached horizontal span, zero reflow!)
     let pointerOffsetX = 0;
     const onPointerMove = (e: PointerEvent) => {
       if (!isVisible) return;
-      const rect = rootRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+      const nx = ((e.clientX - cachedRootLeft) / cachedRootWidth - 0.5) * 2;
       pointerOffsetX = Math.max(-1, Math.min(1, nx));
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -151,15 +170,10 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
       const instScrollVel = dy / dt; // px / s
       smoothScrollVel = stepInertialScalar(smoothScrollVel, instScrollVel, dt, 10);
 
-      // Compute normalized scroll progression through the About section (-1 .. +1)
-      let sectionNorm = 0;
-      const triggerEl = triggerRef.current || rootRef.current;
-      if (triggerEl) {
-        const rect = triggerEl.getBoundingClientRect();
-        const vh = window.innerHeight || 800;
-        const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
-        sectionNorm = Math.max(-1, Math.min(1, centerOffset / (vh * 0.85)));
-      }
+      // Compute normalized scroll progression through the About section (-1 .. +1) with zero DOM read
+      const viewportTop = cachedTriggerTop - curScrollY;
+      const centerOffset = viewportTop + cachedTriggerHeight * 0.5 - cachedVh * 0.5;
+      const sectionNorm = Math.max(-1, Math.min(1, centerOffset / (cachedVh * 0.85)));
 
       // Target equilibrium tilts gently left <-> right across scroll + decaying click/touch weight bias
       userTorqueRef.current.bias *= Math.exp(-1.05 * dt);
@@ -194,26 +208,13 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
       const leftLocalAngle = -beamAngle + physics.leftPanAngle;
       const rightLocalAngle = -beamAngle + physics.rightPanAngle;
 
-      // Dynamic PBR specular response relative to upper-left cinematic volumetric key light
-      const beamSpecular = 1 + Math.max(-0.07, Math.min(0.08, -beamAngle * 0.0045));
-      const leftSpecular = 1 + Math.max(-0.06, Math.min(0.07, -physics.leftPanAngle * 0.005));
-      const rightSpecular = 1 + Math.max(-0.06, Math.min(0.07, physics.rightPanAngle * 0.005));
-
-      // Velocity-coupled cinematic micro-motion-blur (0px at rest, crisp soft blur during brisk swings)
-      const beamBlur = computeMotionBlurPx(physics.beamVel, 0.95);
-      const leftBlur = computeMotionBlurPx(physics.leftPanVel + physics.beamVel * 0.6, 1.15);
-      const rightBlur = computeMotionBlurPx(physics.rightPanVel + physics.beamVel * 0.6, 1.15);
-
       // Physically accurate directional shadow offset (key light from upper-left -> cast bottom-right)
       const shadowShiftX = 11 + beamAngle * 0.32;
       const shadowShiftY = 14 + Math.abs(beamAngle) * 0.16;
 
+      // Pure GPU compositor transform updates ONLY (zero per-frame .style.filter rasterization!)
       if (beamRef.current) {
         beamRef.current.style.transform = `rotate(${beamAngle.toFixed(3)}deg)`;
-        beamRef.current.style.filter =
-          beamBlur > 0.08
-            ? `brightness(${beamSpecular.toFixed(3)}) blur(${beamBlur.toFixed(2)}px)`
-            : `brightness(${beamSpecular.toFixed(3)})`;
       }
 
       if (beamShadowRef.current) {
@@ -224,18 +225,10 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
 
       if (leftPanRef.current) {
         leftPanRef.current.style.transform = `rotate(${leftLocalAngle.toFixed(3)}deg)`;
-        leftPanRef.current.style.filter =
-          leftBlur > 0.08
-            ? `brightness(${leftSpecular.toFixed(3)}) blur(${leftBlur.toFixed(2)}px)`
-            : `brightness(${leftSpecular.toFixed(3)})`;
       }
 
       if (rightPanRef.current) {
         rightPanRef.current.style.transform = `rotate(${rightLocalAngle.toFixed(3)}deg)`;
-        rightPanRef.current.style.filter =
-          rightBlur > 0.08
-            ? `brightness(${rightSpecular.toFixed(3)}) blur(${rightBlur.toFixed(2)}px)`
-            : `brightness(${rightSpecular.toFixed(3)})`;
       }
 
       if (leftPanShadowRef.current) {
@@ -256,19 +249,14 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
         lightSweepRef.current.style.transform = `translate3d(${sweepX.toFixed(2)}px, 0, 0) rotate(-18deg)`;
       }
 
-      // Living cloth micro-breeze throttled cleanly to ~12fps so SVG displacement never stalls scrolling
+      // Pure GPU cloth micro-breeze on the Old Bordeaux wool cloak (0 CPU SVG feTurbulence overhead!)
       const breezeEnergy = Math.min(1, Math.abs(smoothScrollVel) / 1400);
-      clothPhase += dt * (0.42 + breezeEnergy * 1.35);
-      if (now - lastCloakTs >= 84 && turbulenceRef.current && displacementRef.current) {
-        lastCloakTs = now;
-        const bfX = 0.011 + Math.sin(clothPhase) * 0.0022;
-        const bfY = 0.022 + Math.cos(clothPhase * 0.78) * 0.0032;
-        const dispScale = 1.4 + breezeEnergy * 2.4;
-        turbulenceRef.current.setAttribute(
-          "baseFrequency",
-          `${bfX.toFixed(4)} ${bfY.toFixed(4)}`
-        );
-        displacementRef.current.setAttribute("scale", dispScale.toFixed(2));
+      clothPhase += dt * (0.68 + breezeEnergy * 1.45);
+      if (cloakRef.current) {
+        const swayX = Math.sin(clothPhase) * (0.8 + breezeEnergy * 1.4);
+        const skewDeg = Math.sin(clothPhase * 0.82) * (0.35 + breezeEnergy * 0.55);
+        const scaleX = 1 + Math.cos(clothPhase * 0.64) * (0.004 + breezeEnergy * 0.005);
+        cloakRef.current.style.transform = `translate3d(${swayX.toFixed(2)}px, 0, 0) skewX(${skewDeg.toFixed(3)}deg) scaleX(${scaleX.toFixed(4)})`;
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -276,13 +264,14 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
 
     const startLoop = () => {
       if (rafId === 0 && isVisible) {
+        remeasure();
         lastTs = performance.now();
         lastScrollY = window.scrollY;
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    // Completely halt physics & SVG displacement whenever About is outside viewport!
+    // Completely halt physics whenever About is outside viewport!
     const io =
       typeof IntersectionObserver !== "undefined" && rootEl
         ? new IntersectionObserver(
@@ -310,6 +299,8 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
       io?.disconnect();
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("resize", remeasure);
+      ScrollTrigger.removeEventListener("refresh", remeasure);
     };
   }, [triggerRef]);
 
@@ -324,30 +315,6 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
       aria-label="Photorealistic classical marble sculpture of Lady Justice holding physically articulated antique brass weighing scales"
       role="img"
     >
-      {/* Hidden SVG Filter powering realistic low-frequency wool cloak micro-undulation */}
-      <svg className="absolute w-0 h-0 overflow-hidden" aria-hidden="true">
-        <defs>
-          <filter id={clothFilterId} x="-4%" y="-4%" width="108%" height="108%">
-            <feTurbulence
-              ref={turbulenceRef}
-              type="fractalNoise"
-              baseFrequency="0.011 0.022"
-              numOctaves="2"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap
-              ref={displacementRef}
-              in="SourceGraphic"
-              in2="noise"
-              scale="1.6"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
       {/* Soft Feathered Volumetric Studio Key Light Glow (zero hard rectangular edge!) */}
       <div
         ref={lightSweepRef}
@@ -428,22 +395,23 @@ export function LadyJusticeScales({ triggerRef, className = "" }: LadyJusticeSca
         <img
           src="/art/lady-justice-statue.webp"
           alt="Carved limestone classical sculpture of Lady Justice draped in Old Bordeaux wool cloak"
-          loading="lazy"
+          loading="eager"
           decoding="async"
           draggable={false}
           className="relative z-20 w-full h-full object-contain drop-shadow-[14px_20px_22px_rgba(42,20,21,0.22)]"
         />
 
-        {/* LAYER 3: Realistic Cloth-Simulation Overlay Masked Strictly to the Old Bordeaux Cloak */}
+        {/* LAYER 3: Pure GPU-Composited Cloak Micro-Breeze Layer Masked Strictly to the Old Bordeaux Cloak */}
         <img
+          ref={cloakRef}
           src="/art/lady-justice-cloak.webp"
           alt=""
           aria-hidden="true"
-          loading="lazy"
+          loading="eager"
           decoding="async"
           draggable={false}
-          style={{ filter: `url(#${clothFilterId})` }}
-          className="absolute inset-0 z-[25] w-full h-full object-contain opacity-95"
+          style={{ transformOrigin: "50% 24%" }}
+          className="absolute inset-0 z-[25] w-full h-full object-contain opacity-95 will-change-transform"
         />
 
         {/* LAYER 4: Touch- & Click-Sensitive Physically Articulated Antique Brass Crossbar + Pans */}

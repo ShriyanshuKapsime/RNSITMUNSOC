@@ -1,26 +1,21 @@
 /**
  * Lightweight, deduplicated, idle-throttled WebP pre-warmer:
- * - Pre-decodes target WebP images into the browser's image cache with bounded concurrency
- *   so they never compete with initial paint, scroll FPS, or active 60fps animations.
- * - Used on `#/teams` (committee overlays & core thread) and `#/events` (Lady Justice rig)
- *   so cutouts appear instantaneously without late pop-in on deployed networks.
+ * - Pre-decodes target WebP images into the browser's native HTTP & image cache with bounded
+ *   concurrency so they never compete with initial paint, scroll FPS, or active 60fps animations.
+ * - Intentionally does NOT hold permanent JS references to `HTMLImageElement` objects after
+ *   `.decode()` finishes, allowing the browser to reclaim off-route GPU bitmaps while still
+ *   serving cached URLs instantaneously without VRAM leaks.
  */
 
 const loadedOrQueued = new Set<string>();
-const decodedCache = new Map<string, HTMLImageElement>();
 
 export function decodeImageUrl(src: string): Promise<HTMLImageElement | null> {
   if (typeof window === "undefined" || !src) return Promise.resolve(null);
-  const existing = decodedCache.get(src);
-  if (existing && existing.complete && existing.naturalWidth > 0) {
-    return Promise.resolve(existing);
-  }
 
   return new Promise((resolve) => {
     const img = new Image();
     img.decoding = "async";
     const finish = () => {
-      decodedCache.set(src, img);
       resolve(img);
     };
     img.onload = () => {

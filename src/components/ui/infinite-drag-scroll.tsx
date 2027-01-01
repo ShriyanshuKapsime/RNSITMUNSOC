@@ -84,6 +84,8 @@ export const DraggableContainer = ({
   const draggedDistanceRef = useRef(0);
   const lastDragEndTsRef = useRef(0);
   const sizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+  const wheelAnimXRef = useRef<{ stop: () => void } | null>(null);
+  const wheelAnimYRef = useRef<{ stop: () => void } | null>(null);
 
   const wasRecentlyDragged = () => {
     return (
@@ -156,14 +158,16 @@ export const DraggableContainer = ({
       if (paused || isDraggingRef.current) return;
       event.preventDefault();
       if (Math.abs(event.deltaY) > 0.1) {
-        animate(y, y.get() - event.deltaY * 1.9, {
+        wheelAnimYRef.current?.stop();
+        wheelAnimYRef.current = animate(y, y.get() - event.deltaY * 1.9, {
           type: "tween",
           duration: 0.95,
           ease: cubicBezier(0.18, 0.71, 0.11, 1),
         });
       }
       if (Math.abs(event.deltaX) > 0.1) {
-        animate(x, x.get() - event.deltaX * 1.9, {
+        wheelAnimXRef.current?.stop();
+        wheelAnimXRef.current = animate(x, x.get() - event.deltaX * 1.9, {
           type: "tween",
           duration: 0.95,
           ease: cubicBezier(0.18, 0.71, 0.11, 1),
@@ -172,7 +176,11 @@ export const DraggableContainer = ({
     };
 
     vp.addEventListener("wheel", handleWheelScroll, { passive: false });
-    return () => vp.removeEventListener("wheel", handleWheelScroll);
+    return () => {
+      vp.removeEventListener("wheel", handleWheelScroll);
+      wheelAnimXRef.current?.stop();
+      wheelAnimYRef.current?.stop();
+    };
   }, [enableWheelScroll, paused, x, y]);
 
   // Continuous buttery self-moving infinite drift (pauses on drag, hover, lightbox, or reduced motion)
@@ -259,6 +267,8 @@ export const DraggableContainer = ({
             bounceStiffness: 0,
           }}
           onDragStart={() => {
+            wheelAnimXRef.current?.stop();
+            wheelAnimYRef.current?.stop();
             isDraggingRef.current = true;
             setIsDragging(true);
           }}
@@ -288,7 +298,7 @@ export const GridItem = ({
   const { variant } = useContext(GridVariantContext);
 
   const gridItemStyles = cva(
-    "overflow-hidden hover:cursor-pointer w-full h-full will-change-transform",
+    "overflow-hidden hover:cursor-pointer w-full h-full",
     {
       variants: {
         variant: {

@@ -1,12 +1,19 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { getGsap } from "../lib/gsapSetup";
+import { measureDocumentRect } from "../utils/scrollAnchors";
 import {
   createInitialGavelState,
   stepGavelPhysics,
   stepInertialScalar,
   type GavelPhysicsState,
 } from "../utils/springPhysics";
+
+const GAVEL_WALNUT_ALBEDO_URL = "/art/gavel-walnut-albedo.webp";
+const GAVEL_WALNUT_BUMP_URL = "/art/gavel-walnut-bump.webp";
+const GAVEL_BRASS_ALBEDO_URL = "/art/gavel-brass-albedo.webp";
+const GAVEL_BRASS_ROUGHNESS_URL = "/art/gavel-brass-roughness.webp";
 
 interface ChronicleGavel3DProps {
   /** Monotonically increasing signal from parent (e.g. clicking a year tab) to trigger a strike */
@@ -21,120 +28,26 @@ interface ChronicleGavel3DProps {
 }
 
 /**
- * Procedural high-resolution real-world dark walnut PBR textures (albedo + grain bump).
+ * Loads pre-baked dark walnut & brushed antique-brass PBR WebP maps (identical pixel formulas
+ * to the original procedural generator, eliminating 327,680 sync Math.sin loops mid-scroll!).
  */
-function createWalnutPbrMaps() {
-  const size = 512;
-  const albedoCanvas = document.createElement("canvas");
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const actx = albedoCanvas.getContext("2d")!;
+function loadPrebakedGavelMaps(onAnyLoad: () => void) {
+  const loader = new THREE.TextureLoader();
 
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
-  const bctx = bumpCanvas.getContext("2d")!;
+  const loadTex = (url: string, isColor: boolean) => {
+    const tex = loader.load(url, onAnyLoad);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  };
 
-  const aImg = actx.createImageData(size, size);
-  const bImg = bctx.createImageData(size, size);
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const v = y / size;
-      const warp =
-        Math.sin(v * Math.PI * 4 + Math.sin(u * Math.PI * 6) * 0.65) * 0.45 +
-        Math.sin(u * Math.PI * 14 + v * Math.PI * 6) * 0.18;
-      const ring = Math.sin((u * 19 + warp * 2.8) * Math.PI);
-      const fiber = Math.sin(v * 240 + Math.sin(u * 38) * 3.5) * 0.12;
-      const pore = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 + 1) % 1;
-
-      const grain = 0.5 + 0.36 * ring + 0.14 * fiber - (pore > 0.965 ? 0.18 : 0);
-      const t = Math.max(0, Math.min(1, grain));
-
-      const idx = (y * size + x) * 4;
-      aImg.data[idx] = Math.round(52 + t * 58);
-      aImg.data[idx + 1] = Math.round(28 + t * 34);
-      aImg.data[idx + 2] = Math.round(18 + t * 21);
-      aImg.data[idx + 3] = 255;
-
-      const bv = Math.round(
-        Math.max(0, Math.min(255, 118 + ring * 45 + fiber * 36 - (pore > 0.965 ? 65 : 0)))
-      );
-      bImg.data[idx] = bv;
-      bImg.data[idx + 1] = bv;
-      bImg.data[idx + 2] = bv;
-      bImg.data[idx + 3] = 255;
-    }
-  }
-
-  actx.putImageData(aImg, 0, 0);
-  bctx.putImageData(bImg, 0, 0);
-
-  const map = new THREE.CanvasTexture(albedoCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
-
-  return { map, bumpMap };
-}
-
-/**
- * Procedural brushed & patinated antique-brass PBR textures matching Lady Justice's scales.
- */
-function createAntiqueBrassMaps() {
-  const size = 256;
-  const albedoCanvas = document.createElement("canvas");
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const actx = albedoCanvas.getContext("2d")!;
-
-  const roughCanvas = document.createElement("canvas");
-  roughCanvas.width = size;
-  roughCanvas.height = size;
-  const rctx = roughCanvas.getContext("2d")!;
-
-  const aImg = actx.createImageData(size, size);
-  const rImg = rctx.createImageData(size, size);
-
-  for (let y = 0; y < size; y++) {
-    const brushLine = Math.sin(y * 0.9) * 0.08 + Math.sin(y * 2.7) * 0.05;
-    for (let x = 0; x < size; x++) {
-      const patina = Math.sin(x * 0.08 + Math.sin(y * 0.06) * 2.2) * 0.1;
-      const micro = (((Math.sin(x * 3.1 + y * 91.7) * 19381.3) % 1) + 1) % 1;
-      const t = Math.max(0, Math.min(1, 0.56 + brushLine + patina + (micro - 0.5) * 0.08));
-
-      const idx = (y * size + x) * 4;
-      aImg.data[idx] = Math.round(142 + t * 76);
-      aImg.data[idx + 1] = Math.round(112 + t * 66);
-      aImg.data[idx + 2] = Math.round(58 + t * 44);
-      aImg.data[idx + 3] = 255;
-
-      const rv = Math.round(Math.max(38, Math.min(145, 78 - brushLine * 90 + (micro - 0.5) * 26)));
-      rImg.data[idx] = rv;
-      rImg.data[idx + 1] = rv;
-      rImg.data[idx + 2] = rv;
-      rImg.data[idx + 3] = 255;
-    }
-  }
-
-  actx.putImageData(aImg, 0, 0);
-  rctx.putImageData(rImg, 0, 0);
-
-  const map = new THREE.CanvasTexture(albedoCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-
-  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-  roughnessMap.wrapS = THREE.RepeatWrapping;
-  roughnessMap.wrapT = THREE.RepeatWrapping;
-
-  return { map, roughnessMap };
+  return {
+    walnutMap: loadTex(GAVEL_WALNUT_ALBEDO_URL, true),
+    walnutBump: loadTex(GAVEL_WALNUT_BUMP_URL, false),
+    brassMap: loadTex(GAVEL_BRASS_ALBEDO_URL, true),
+    brassRough: loadTex(GAVEL_BRASS_ROUGHNESS_URL, false),
+  };
 }
 
 /**
@@ -321,12 +234,14 @@ export function ChronicleGavel3D({
     rimLight.position.set(2.4, 5.2, -4.6);
     scene.add(rimLight);
 
-    const walnutMaps = createWalnutPbrMaps();
-    const brassMaps = createAntiqueBrassMaps();
+    let needsRenderOnce = true;
+    const pbrMaps = loadPrebakedGavelMaps(() => {
+      needsRenderOnce = true;
+    });
 
     const walnutMat = new THREE.MeshPhysicalMaterial({
-      map: walnutMaps.map,
-      bumpMap: walnutMaps.bumpMap,
+      map: pbrMaps.walnutMap,
+      bumpMap: pbrMaps.walnutBump,
       bumpScale: 0.018,
       roughness: 0.34,
       metalness: 0.04,
@@ -335,9 +250,9 @@ export function ChronicleGavel3D({
     });
 
     const brassMat = new THREE.MeshPhysicalMaterial({
-      map: brassMaps.map,
-      roughnessMap: brassMaps.roughnessMap,
-      bumpMap: brassMaps.roughnessMap,
+      map: pbrMaps.brassMap,
+      roughnessMap: pbrMaps.brassRough,
+      bumpMap: pbrMaps.brassRough,
       bumpScale: 0.008,
       metalness: 0.94,
       roughness: 0.26,
@@ -495,26 +410,37 @@ export function ChronicleGavel3D({
     pommelRing.position.x = 2.42;
     malletGroup.add(pommelRing);
 
+    const { ScrollTrigger } = getGsap();
     let pointerX = 0;
     let pointerY = 0;
     let smoothRotY = -0.2;
     let smoothRotX = 0.04;
     let isVisible = false;
+    let lastPointerTs = 0;
+
+    // Cache document-space bounds of the gavel canvas so pointermove causes ZERO reflows!
+    let hostDocRect = measureDocumentRect(host);
+    const remeasureHost = () => {
+      hostDocRect = measureDocumentRect(host);
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       if (!isVisible) return;
-      const rect = host.getBoundingClientRect();
+      lastPointerTs = performance.now();
+      const top = hostDocRect.top - window.scrollY;
       pointerX = Math.max(
         -1,
-        Math.min(1, ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2)
+        Math.min(1, ((e.clientX - hostDocRect.left) / Math.max(1, hostDocRect.width) - 0.5) * 2)
       );
       pointerY = Math.max(
         -1,
-        Math.min(1, ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2)
+        Math.min(1, ((e.clientY - top) / Math.max(1, hostDocRect.height) - 0.5) * 2)
       );
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("resize", remeasureHost, { passive: true });
+    ScrollTrigger.addEventListener("refresh", remeasureHost);
 
     const onResize = () => {
       const nw = host.clientWidth || 260;
@@ -522,6 +448,8 @@ export function ChronicleGavel3D({
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh, false);
+      remeasureHost();
+      needsRenderOnce = true;
     };
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(host);
@@ -529,14 +457,31 @@ export function ChronicleGavel3D({
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let rafId = 0;
     let lastTs = performance.now();
+    let lastRenderTs = 0;
 
     const animate = (now: number) => {
       if (!isVisible) {
         rafId = 0;
         return;
       }
+
+      // Full 60fps during active strike, hover, or recent pointer movement; gentle 30fps during calm idle breath
+      const isActive =
+        strikePhaseRef.current.phase !== "idle" ||
+        isHoveredRef.current ||
+        gavelStateRef.current.impactPulse > 0.01 ||
+        now - lastPointerTs < 650 ||
+        needsRenderOnce;
+
+      if (!isActive && now - lastRenderTs < 32) {
+        rafId = window.requestAnimationFrame(animate);
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
+      lastRenderTs = now;
+      needsRenderOnce = false;
 
       if (!prefersReduced) {
         const sp = strikePhaseRef.current;
@@ -636,13 +581,15 @@ export function ChronicleGavel3D({
       io?.disconnect();
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("resize", remeasureHost);
+      ScrollTrigger.removeEventListener("refresh", remeasureHost);
       resizeObs.disconnect();
       envRT.dispose();
       pmrem.dispose();
-      walnutMaps.map.dispose();
-      walnutMaps.bumpMap.dispose();
-      brassMaps.map.dispose();
-      brassMaps.roughnessMap.dispose();
+      pbrMaps.walnutMap.dispose();
+      pbrMaps.walnutBump.dispose();
+      pbrMaps.brassMap.dispose();
+      pbrMaps.brassRough.dispose();
       plaqueTex.dispose();
       plaqueMat.dispose();
       walnutMat.dispose();

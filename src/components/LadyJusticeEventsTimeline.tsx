@@ -1,19 +1,26 @@
 import { ArrowLeft, ArrowUpRight, RotateCcw } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EVENTS_TIMELINE_CHAPTERS,
   type TimelineEventChapter,
 } from "../data/eventsTimelineData";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import {
   buildTaperedRayPolygonPath,
   evaluateRayYAtX,
   type CubicBezier2D,
 } from "../utils/eventsRayGeometry";
+import type { CubicBezierSegment } from "../utils/brushRibbonMesh";
+import { getResponsiveSrcSet } from "../utils/responsiveImage";
 import { MunsocCrestWordmark } from "./DiplomaticArt";
 import {
   EventExhibitionModal,
   type ExhibitionModalPayload,
 } from "./EventExhibitionModal";
+import {
+  GpuBrushstrokeRibbon,
+  type BrushStrokeLayerSpec,
+} from "./GpuBrushstrokeRibbon";
 import { LadyJusticeEventsRig } from "./LadyJusticeEventsRig";
 import { SafeImage } from "./SafeImage";
 
@@ -35,7 +42,31 @@ const EVENTS_RAY_CURVE: CubicBezier2D = {
   p3: [-30, 526],
 };
 
-const EVENTS_RAY_CENTER_D = `M ${EVENTS_RAY_CURVE.p0[0]} ${EVENTS_RAY_CURVE.p0[1]} C ${EVENTS_RAY_CURVE.p1[0]} ${EVENTS_RAY_CURVE.p1[1]}, ${EVENTS_RAY_CURVE.p2[0]} ${EVENTS_RAY_CURVE.p2[1]}, ${EVENTS_RAY_CURVE.p3[0]} ${EVENTS_RAY_CURVE.p3[1]} L -800 561.1`;
+const EVENTS_RAY_VIEWBOX: readonly [number, number, number, number] = [-800, 0, 2175, 840];
+
+/** Exact centerline of Lady Justice's eye ray flowing right-to-left past the viewport edge */
+const EVENTS_RAY_SEGMENTS: readonly CubicBezierSegment[] = [
+  EVENTS_RAY_CURVE,
+  {
+    p0: [-30, 526],
+    p1: [-286.67, 537.7],
+    p2: [-543.33, 549.4],
+    p3: [-800, 561.1],
+  },
+];
+
+/** Exact 4 curve-following pigment & alabaster bristle strokes evaluated on GPU */
+const EVENTS_RAY_LAYERS: readonly [
+  BrushStrokeLayerSpec,
+  BrushStrokeLayerSpec,
+  BrushStrokeLayerSpec,
+  BrushStrokeLayerSpec,
+] = [
+  { color: [106 / 255, 144 / 255, 174 / 255], opacity: 0.56, width: 16, dash: 240, gap: 160, offsetY: 0, durationSec: 7.2 },
+  { color: [79 / 255, 121 / 255, 154 / 255], opacity: 0.48, width: 7, dash: 130, gap: 150, offsetY: 4, durationSec: 5.4 },
+  { color: [244 / 255, 240 / 255, 232 / 255], opacity: 0.78, width: 2.6, dash: 88, gap: 132, offsetY: -3, durationSec: 4.6 },
+  { color: [229 / 255, 239 / 255, 246 / 255], opacity: 0.72, width: 1.8, dash: 54, gap: 106, offsetY: 2, durationSec: 3.8 },
+];
 
 /** Balanced compact single-screen card width: 15.625% of 1600px = 250px (half = 125px) */
 const DESKTOP_CARD_WIDTH_PX = 250;
@@ -49,12 +80,29 @@ interface LadyJusticeEventsTimelineProps {
 export function LadyJusticeEventsTimeline({
   onBackHome,
 }: LadyJusticeEventsTimelineProps) {
+  const isDesktop = useIsDesktop();
+  const sectionRef = useRef<HTMLElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
 
   // Unveiling choreography state — 60fps arm & cloth loop runs isolated inside LadyJusticeEventsRig (0 parent re-renders!)
   const [replayCount, setReplayCount] = useState(0);
   const [rayReleased, setRayReleased] = useState(false);
+
+  // Automatically pause GPU paint current & animations when the Events Journey scrolls off-screen
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        el.dataset.animPaused = visible ? "false" : "true";
+      },
+      { rootMargin: "140px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const handleReplay = useCallback(() => {
     setRayReleased(false);
@@ -81,9 +129,10 @@ export function LadyJusticeEventsTimeline({
     };
   }, [selectedChapter]);
 
-  // Precompute exact tapered Hero Sky-Slate painterly ray geometry once
+  // Precompute exact tapered Hero Sky-Slate painterly ray geometry + GPU mask URI once
   const {
     primaryClipPath,
+    eventsRayMaskUri,
     haloWashPath,
     upperFilamentPath,
     lowerFilamentPath,
@@ -91,6 +140,10 @@ export function LadyJusticeEventsTimeline({
   } = useMemo(() => {
     const primaryClip = buildTaperedRayPolygonPath(EVENTS_RAY_CURVE, 2.8, 19.5, 64, -800);
     const haloWash = buildTaperedRayPolygonPath(EVENTS_RAY_CURVE, 6.5, 29.0, 56, -800);
+
+    // Mask spans exact bbox x=[-800..1375] (width=2175, height=840) with soft eye-socket fade-in
+    const maskSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-800 0 2175 840' preserveAspectRatio='none'><defs><linearGradient id='g' x1='1355' y1='290' x2='1115' y2='368' gradientUnits='userSpaceOnUse'><stop offset='0%' stop-color='#000' stop-opacity='0'/><stop offset='52%' stop-color='#000' stop-opacity='0.5'/><stop offset='100%' stop-color='#000' stop-opacity='1'/></linearGradient></defs><path d='${primaryClip}' fill='url(#g)'/></svg>`;
+    const maskUri = `url("data:image/svg+xml,${encodeURIComponent(maskSvg)}")`;
 
     const upperD = "M 1165 344 C 1030 378, 638 476, -30 508 L -800 543";
     const lowerD = "M 1170 360 C 1036 398, 646 512, -30 544 L -800 579";
@@ -102,6 +155,7 @@ export function LadyJusticeEventsTimeline({
 
     return {
       primaryClipPath: primaryClip,
+      eventsRayMaskUri: maskUri,
       haloWashPath: haloWash,
       upperFilamentPath: upperD,
       lowerFilamentPath: lowerD,
@@ -124,9 +178,11 @@ export function LadyJusticeEventsTimeline({
   return (
     <>
       <section
+        ref={sectionRef}
         id="events-journey"
         data-nav-theme="alabaster"
-        className="relative bg-[#f1ede4] text-[#2a1415] pt-16 sm:pt-20 lg:pt-[4.6rem] pb-10 lg:pb-3 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[960px] lg:flex lg:flex-col lg:justify-center overflow-x-clip"
+        data-anim-paused="false"
+        className="anim-pause-scope relative bg-[#f1ede4] text-[#2a1415] pt-16 sm:pt-20 lg:pt-[4.6rem] pb-10 lg:pb-3 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[960px] lg:flex lg:flex-col lg:justify-center overflow-x-clip"
       >
         {/* Layered Mindful Palette Wash: Warm Alabaster, Subtle Sky-Slate Left Glow & Old Bordeaux Rim */}
         <div
@@ -150,10 +206,10 @@ export function LadyJusticeEventsTimeline({
         </div>
 
         {/* ================================================================= */}
-        {/* DESKTOP SINGLE-SCREEN EXHIBITION WALL (>= 1024px):                */}
-        {/* Strictly fits inside 100svh — Zero scroll needed for all 5 events */}
+        {/* CONDITIONAL DESKTOP vs MOBILE MOUNT (prevents dual 60fps canvas!) */}
         {/* ================================================================= */}
-        <div className="hidden lg:block relative z-10 w-full max-w-[1540px] mx-auto px-3 xl:px-5">
+        {isDesktop ? (
+        <div className="relative z-10 w-full max-w-[1540px] mx-auto px-3 xl:px-5">
           <div className="relative w-[min(100%,calc((100svh-5.4rem)*1.90476))] aspect-[1600/840] mx-auto overflow-visible">
             {/* Compact Top-Left Masthead: Clear Above Kadalekayi Parishe With >90px Air */}
             <div className="absolute left-[1.8%] top-[1.2%] z-30">
@@ -280,63 +336,9 @@ export function LadyJusticeEventsTimeline({
                   <feGaussianBlur stdDeviation="3.0" />
                 </filter>
 
-                <linearGradient
-                  id="eventsBristlePrimaryGrad"
-                  x1="1355"
-                  y1="290"
-                  x2="1115"
-                  y2="368"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#6A90AE" stopOpacity="0" />
-                  <stop offset="52%" stopColor="#6A90AE" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#6A90AE" stopOpacity="0.56" />
-                </linearGradient>
-
-                <linearGradient
-                  id="eventsBristleDeepGrad"
-                  x1="1355"
-                  y1="290"
-                  x2="1115"
-                  y2="368"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#4F799A" stopOpacity="0" />
-                  <stop offset="52%" stopColor="#4F799A" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#4F799A" stopOpacity="0.48" />
-                </linearGradient>
-
-                <linearGradient
-                  id="eventsBristleLightGrad"
-                  x1="1355"
-                  y1="290"
-                  x2="1115"
-                  y2="368"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#F4F0E8" stopOpacity="0" />
-                  <stop offset="55%" stopColor="#F4F0E8" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#F4F0E8" stopOpacity="0.78" />
-                </linearGradient>
-
-                <linearGradient
-                  id="eventsBristleSheenGrad"
-                  x1="1355"
-                  y1="290"
-                  x2="1115"
-                  y2="368"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#E5EFF6" stopOpacity="0" />
-                  <stop offset="55%" stopColor="#E5EFF6" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#E5EFF6" stopOpacity="0.72" />
-                </linearGradient>
-
                 <clipPath id="eventsRayBrushClip">
                   <path d={primaryClipPath} />
                 </clipPath>
-
-                <path id="eventsBlueRayGuide" d={EVENTS_RAY_CENTER_D} />
               </defs>
 
               {/* Soft Anatomical Sky-Slate Glow Awakening Inside Both Unveiled Eye Sockets */}
@@ -428,42 +430,6 @@ export function LadyJusticeEventsTimeline({
                     height="390"
                     fill="url(#eventsRayPigmentGrad)"
                   />
-
-                  <use
-                    href="#eventsBlueRayGuide"
-                    stroke="url(#eventsBristlePrimaryGrad)"
-                    strokeWidth="16"
-                    strokeDasharray="240 160"
-                    strokeLinecap="round"
-                    className={rayReleased ? "animate-paint-flow-primary" : undefined}
-                  />
-                  <use
-                    href="#eventsBlueRayGuide"
-                    stroke="url(#eventsBristleDeepGrad)"
-                    strokeWidth="7"
-                    strokeDasharray="130 150"
-                    strokeLinecap="round"
-                    transform="translate(0 4)"
-                    className={rayReleased ? "animate-paint-flow-deep" : undefined}
-                  />
-                  <use
-                    href="#eventsBlueRayGuide"
-                    stroke="url(#eventsBristleLightGrad)"
-                    strokeWidth="2.6"
-                    strokeDasharray="88 132"
-                    strokeLinecap="round"
-                    transform="translate(0 -3)"
-                    className={rayReleased ? "animate-paint-flow-bristle" : undefined}
-                  />
-                  <use
-                    href="#eventsBlueRayGuide"
-                    stroke="url(#eventsBristleSheenGrad)"
-                    strokeWidth="1.8"
-                    strokeDasharray="54 106"
-                    strokeLinecap="round"
-                    transform="translate(0 2)"
-                    className={rayReleased ? "animate-paint-flow-sheen" : undefined}
-                  />
                 </g>
 
                 <path
@@ -517,6 +483,28 @@ export function LadyJusticeEventsTimeline({
                 })}
               </g>
             </svg>
+
+            {/* LAYER 2B (z-[29], pointer-events-none): Curve-Following GPU Brushstroke Ray (0 CPU SVG repaints!) */}
+            <GpuBrushstrokeRibbon
+              segments={EVENTS_RAY_SEGMENTS}
+              viewBox={EVENTS_RAY_VIEWBOX}
+              layers={EVENTS_RAY_LAYERS}
+              maskImage={eventsRayMaskUri}
+              active={rayReleased}
+              className={`pointer-events-none select-none absolute top-0 bottom-0 z-[29] overflow-hidden ${
+                rayReleased ? "animate-events-ray-sweep" : ""
+              }`}
+              style={{
+                left: "-50%",
+                width: "135.9375%",
+                ...(rayReleased
+                  ? {}
+                  : {
+                      opacity: 0,
+                      clipPath: "inset(-10% -10% -10% 97.5%)",
+                    }),
+              }}
+            />
 
             {/* LAYER 3 (z-30): 5 Compact Open-Air Archival Plates — Pre-Mounted for Zero-Jank Ray Launch! */}
             <div
@@ -586,6 +574,8 @@ export function LadyJusticeEventsTimeline({
                       >
                         <SafeImage
                           src={chapter.coverImage}
+                          srcSet={getResponsiveSrcSet(chapter.coverImage)}
+                          sizes="280px"
                           alt={chapter.coverAlt}
                           loading="eager"
                           fallbackTitle={chapter.title}
@@ -621,11 +611,8 @@ export function LadyJusticeEventsTimeline({
             </div>
           </div>
         </div>
-
-        {/* ================================================================= */}
-        {/* MOBILE & TABLET VERTICAL RAY TIMELINE (< 1024px)                  */}
-        {/* ================================================================= */}
-        <div className="lg:hidden relative z-10 max-w-[720px] mx-auto px-4 sm:px-6 pt-5 pb-8">
+        ) : (
+        <div className="relative z-10 max-w-[720px] mx-auto px-4 sm:px-6 pt-5 pb-8">
           <div className="flex items-center justify-between gap-3 mb-3">
             <button
               type="button"
@@ -705,6 +692,8 @@ export function LadyJusticeEventsTimeline({
                     <div className="relative aspect-[16/10] sm:w-[172px] shrink-0 overflow-hidden rounded-[8px] bg-[#360708]">
                       <SafeImage
                         src={chapter.coverImage}
+                        srcSet={getResponsiveSrcSet(chapter.coverImage)}
+                        sizes="(max-width: 640px) 92vw, 180px"
                         alt={chapter.coverAlt}
                         fallbackTitle={chapter.title}
                         className="w-full h-full object-cover object-center"
@@ -729,6 +718,7 @@ export function LadyJusticeEventsTimeline({
             ))}
           </div>
         </div>
+        )}
       </section>
 
       {/* Near-Full-Page Cinematic Event Exhibition Modal */}

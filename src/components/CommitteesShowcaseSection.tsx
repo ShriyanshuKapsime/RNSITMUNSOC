@@ -345,21 +345,10 @@ function EditorialMemberCard({
           className="pointer-events-none absolute inset-2.5 rounded-[4px] border border-[#f1ede4]/14 group-hover:border-[#f1ede4]/28 transition-colors duration-400 z-[5]"
         />
 
-        {/* Subtle offset cast wall shadow behind real cutouts for 2.5D depth */}
-        {member.photo && (
-          <div
-            aria-hidden="true"
-            style={PORTRAIT_SOFT_BOTTOM_MASK}
-            className={`pointer-events-none absolute inset-x-[4%] ${topOffsetClass} bottom-[4%] z-[8] translate-x-2 translate-y-1.5 opacity-30 blur-[8px] brightness-0 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3 group-hover:translate-y-2.5`}
-          >
-            <CommitteeMemberVisual member={member} tone={photoTone} />
-          </div>
-        )}
-
-        {/* Crisp Foreground Character Cutout */}
+        {/* Crisp Foreground Character Cutout with Single Static Drop-Shadow (zero duplicate blurred <img>!) */}
         <div
           style={PORTRAIT_SOFT_BOTTOM_MASK}
-          className={`pointer-events-none absolute inset-x-[4%] ${topOffsetClass} bottom-[4%] z-10 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5`}
+          className={`pointer-events-none absolute inset-x-[4%] ${topOffsetClass} bottom-[4%] z-10 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 drop-shadow-[8px_8px_12px_rgba(12,4,5,0.42)]`}
         >
           <CommitteeMemberVisual member={member} tone={photoTone} />
         </div>
@@ -603,8 +592,8 @@ export function CommitteesShowcaseSection() {
       }
     }
     return prewarmImagesInIdleBatches([...leadUrls, ...memberUrls], {
-      concurrency: 4,
-      initialDelayMs: 420,
+      concurrency: 3,
+      initialDelayMs: 650,
     });
   }, []);
 
@@ -922,22 +911,11 @@ export function CommitteesShowcaseSection() {
                       </span>
                     </div>
 
-                    {/* PLANE 2 (CAST WALL SHADOW — z-15): Offset shadow behind lead for 2.5D separation */}
-                    {lead?.photo && (
-                      <div
-                        aria-hidden="true"
-                        style={PORTRAIT_SOFT_BOTTOM_MASK}
-                        className={`pointer-events-none absolute inset-x-[3%] ${leadTopClass} bottom-[5%] z-[15] translate-x-2.5 translate-y-2 opacity-[0.34] blur-[9px] brightness-0 transition-transform duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4 group-hover:translate-y-3`}
-                      >
-                        <CommitteeMemberVisual member={lead} tone={committee.cardTheme} />
-                      </div>
-                    )}
-
-                    {/* PLANE 3 (FOREGROUND HERO CHARACTER — z-20): Crisp Real Cutout Standing IN FRONT of Frame & Shadow */}
+                    {/* PLANE 2 (FOREGROUND HERO CHARACTER — z-20): Crisp Real Cutout with Clean 2.5D Depth Shadow */}
                     {lead && (
                       <div
                         style={PORTRAIT_SOFT_BOTTOM_MASK}
-                        className={`pointer-events-none absolute inset-x-[3%] ${leadTopClass} bottom-[5%] z-20 transition-transform duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-2.5`}
+                        className={`pointer-events-none absolute inset-x-[3%] ${leadTopClass} bottom-[5%] z-20 transition-transform duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-2.5 drop-shadow-[10px_10px_14px_rgba(12,4,5,0.46)]`}
                       >
                         <CommitteeMemberVisual member={lead} tone={committee.cardTheme} />
                       </div>

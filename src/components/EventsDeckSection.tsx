@@ -135,64 +135,75 @@ export function EventsDeckSection({ onOpenEventsPage }: EventsDeckSectionProps) 
       // On Mobile & Tablet (< 1024px), users switch events effortlessly via tap controls with zero thumb-drag!
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px)", () => {
-        const getDeckScrollBudget = () => {
-          const vh = sectionRef.current?.offsetHeight || window.innerHeight;
-          return Math.round(vh * 2.1);
-        };
+        // Cache layout budgets outside onUpdate so active scroll performs ZERO forced reflows
+        let cachedDeckDist = Math.max(1, Math.round(window.innerHeight * 2.1));
+        let cachedCoverDist = Math.max(1, Math.round(window.innerHeight + 96));
 
-        const getGalleryCoverBudget = () => {
+        const recomputeBudgets = () => {
           const vh = sectionRef.current?.offsetHeight || window.innerHeight;
           const waveEl = document.getElementById("gallery-wave-spacer");
           const waveH = waveEl
             ? waveEl.offsetHeight
             : Math.min(120, Math.max(76, window.innerWidth * 0.075));
-          return Math.round(vh + waveH);
+          cachedDeckDist = Math.max(1, Math.round(vh * 2.1));
+          cachedCoverDist = Math.max(1, Math.round(vh + waveH));
+          return cachedDeckDist + cachedCoverDist;
         };
+        recomputeBudgets();
+
+        let lastStageCover = -1;
 
         const st = ScrollTrigger.create({
           trigger: sectionRef.current,
           start: "top top",
-          end: () => `+=${getDeckScrollBudget() + getGalleryCoverBudget()}`,
+          end: () => `+=${recomputeBudgets()}`,
           pin: true,
           scrub: SCRUB_WEIGHT,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
-            const deckDist = Math.max(1, getDeckScrollBudget());
-            const coverDist = Math.max(1, getGalleryCoverBudget());
             const offset = self.scroll() - self.start;
 
-            const deckProgress = Math.max(0, Math.min(1, offset / deckDist));
+            const deckProgress = Math.max(0, Math.min(1, offset / cachedDeckDist));
             const idx = Math.min(
               EVENTS_LIST.length - 1,
               Math.round(deckProgress * (EVENTS_LIST.length - 1))
             );
-            setActiveIndex(idx);
+            setActiveIndex((prev) => (prev === idx ? prev : idx));
 
             // Gently soften Event 4 behind Gallery's retained Morning-Mist Horizon wave
-            if (eventsStageContentRef.current && offset >= deckDist) {
-              const coverProgress = Math.max(0, Math.min(1, (offset - deckDist) / coverDist));
-              gsap.set(eventsStageContentRef.current, {
-                scale: 1 - coverProgress * 0.035,
-                opacity: 1 - coverProgress * 0.5,
-              });
-            } else if (eventsStageContentRef.current && offset > 0) {
-              gsap.set(eventsStageContentRef.current, {
-                scale: 1,
-                opacity: 1,
-              });
+            if (eventsStageContentRef.current) {
+              if (offset >= cachedDeckDist) {
+                const coverProgress = Math.max(
+                  0,
+                  Math.min(1, (offset - cachedDeckDist) / cachedCoverDist)
+                );
+                if (Math.abs(coverProgress - lastStageCover) > 0.002) {
+                  lastStageCover = coverProgress;
+                  gsap.set(eventsStageContentRef.current, {
+                    scale: 1 - coverProgress * 0.035,
+                    opacity: 1 - coverProgress * 0.5,
+                  });
+                }
+              } else if (offset > 0 && lastStageCover !== 0) {
+                lastStageCover = 0;
+                gsap.set(eventsStageContentRef.current, {
+                  scale: 1,
+                  opacity: 1,
+                });
+              }
             }
           },
         });
 
         triggerBoundsRef.current = {
           start: st.start,
-          end: st.start + getDeckScrollBudget(),
+          end: st.start + cachedDeckDist,
         };
         const onRefresh = () => {
           triggerBoundsRef.current = {
             start: st.start,
-            end: st.start + getDeckScrollBudget(),
+            end: st.start + cachedDeckDist,
           };
         };
         ScrollTrigger.addEventListener("refresh", onRefresh);

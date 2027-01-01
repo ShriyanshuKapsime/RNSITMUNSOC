@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EventEditionRecord } from "../data/eventsTimelineData";
+import { getResponsiveSrcSet, getThumbUrl } from "../utils/responsiveImage";
 import { SafeImage } from "./SafeImage";
 
 export interface ExhibitionModalPayload {
@@ -196,14 +197,14 @@ export function EventExhibitionModal({
               key={`hero-${activeEdition.id}`}
               className="animate-cinema-hero-reveal absolute inset-0"
             >
-              {/* Soft Ambient Color Backdrop so full centered photo fills edges naturally without cropping subjects */}
+              {/* Lightweight Ambient Color Backdrop (uses 800w thumb + moderate blur while full-res hero renders crisp on top!) */}
               <img
-                src={activeEdition.image}
+                src={getThumbUrl(activeEdition.image)}
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-36 saturate-115"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-36 saturate-115"
               />
               <SafeImage
                 src={activeEdition.image}
@@ -345,6 +346,8 @@ export function EventExhibitionModal({
               >
                 <SafeImage
                   src={src}
+                  srcSet={getResponsiveSrcSet(src)}
+                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 420px"
                   alt={`${activeEdition.label} photograph ${i + 1}`}
                   fallbackTitle={activeEdition.label}
                   className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"

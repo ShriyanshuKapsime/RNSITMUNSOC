@@ -571,6 +571,18 @@ export const COMMITTEES_ROSTER: readonly CommitteeTeamGroup[] = [
           initials: "SB",
           photo: "/photos/team/members/smrithi-balachandran.webp?v=3",
         },
+        {
+          name: "Sankeerthana Kasi",
+          role: "Documentation Committee",
+          initials: "SK",
+          photo: "/photos/team/members/sankeerthana-kasi.webp?v=2",
+        },
+        {
+          name: "Poorvika Nagaraj",
+          role: "Documentation Committee",
+          initials: "PN",
+          photo: "/photos/team/members/poorvika-nagaraj.webp",
+        },
       ]
     ),
   },

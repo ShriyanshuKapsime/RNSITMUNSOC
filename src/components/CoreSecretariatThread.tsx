@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CORE_COMMITTEE_SECRETARIAT, type TeamMember } from "../data/teamData";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import { getGsap } from "../lib/gsapSetup";
 import {
   CORE_THREAD_NODES,
@@ -105,6 +106,7 @@ function ThreadedOrganicMember({
  *   velvety reversible appearing/disappearing at locked 60fps on low-end devices.
  */
 export function CoreSecretariatThread() {
+  const isDesktop = useIsDesktop();
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -156,16 +158,17 @@ export function CoreSecretariatThread() {
     const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       // 1. Desktop Hero-Style Painterly Stream + Silky Continuous Reversible Card Bloom
-      if (desktopBodyRef.current && stageRef.current) {
+      if (isDesktop && desktopBodyRef.current && stageRef.current) {
         const len = desktopBodyRef.current.getTotalLength();
         const solidBase = [desktopWashRef.current, desktopBodyRef.current].filter(
           (el): el is SVGPathElement => Boolean(el)
         );
         gsap.set(solidBase, { strokeDasharray: len, strokeDashoffset: len * 0.985 });
 
-        // Cache last written factor per card so we ONLY touch the 1–3 cards currently animating!
+        // Cache last written factor per card + quantize dasharray updates (>= 2.2px tip delta)
         const lastFactors = desktopCards.map(() => -1);
         const proxy = { p: 0 };
+        let lastDashLen = -999;
 
         const renderDesktopAt = (progress: number) => {
           const head = 0.015 + progress * 0.985;
@@ -175,55 +178,58 @@ export function CoreSecretariatThread() {
           if (desktopWashRef.current) desktopWashRef.current.style.strokeDashoffset = `${dashOff}`;
           if (desktopBodyRef.current) desktopBodyRef.current.style.strokeDashoffset = `${dashOff}`;
 
-          // Broken painterly dry-brush & pigment strokes (phase gently glides forward on scroll!)
-          const tailHide = Math.ceil(len + 600);
-          if (desktopEdgeTopRef.current) {
-            desktopEdgeTopRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_EDGE_TOP,
-              revealedLen,
-              0,
-              tailHide
-            );
-          }
-          if (desktopEdgeBotRef.current) {
-            desktopEdgeBotRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_EDGE_BOT,
-              revealedLen,
-              18,
-              tailHide
-            );
-          }
-          if (desktopPrimaryRef.current) {
-            desktopPrimaryRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_PRIMARY,
-              revealedLen,
-              -progress * 260,
-              tailHide
-            );
-          }
-          if (desktopDeepRef.current) {
-            desktopDeepRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_DEEP,
-              revealedLen,
-              -progress * 380,
-              tailHide
-            );
-          }
-          if (desktopBristleRef.current) {
-            desktopBristleRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_BRISTLE,
-              revealedLen,
-              -progress * 490,
-              tailHide
-            );
-          }
-          if (desktopSheenRef.current) {
-            desktopSheenRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_SHEEN,
-              revealedLen,
-              -progress * 580,
-              tailHide
-            );
+          // Broken painterly dry-brush & pigment strokes (quantized to >= 2.2px tip movement!)
+          if (Math.abs(revealedLen - lastDashLen) >= 2.2 || progress === 0 || progress >= 0.999) {
+            lastDashLen = revealedLen;
+            const tailHide = Math.ceil(len + 600);
+            if (desktopEdgeTopRef.current) {
+              desktopEdgeTopRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_EDGE_TOP,
+                revealedLen,
+                0,
+                tailHide
+              );
+            }
+            if (desktopEdgeBotRef.current) {
+              desktopEdgeBotRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_EDGE_BOT,
+                revealedLen,
+                18,
+                tailHide
+              );
+            }
+            if (desktopPrimaryRef.current) {
+              desktopPrimaryRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_PRIMARY,
+                revealedLen,
+                -progress * 260,
+                tailHide
+              );
+            }
+            if (desktopDeepRef.current) {
+              desktopDeepRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_DEEP,
+                revealedLen,
+                -progress * 380,
+                tailHide
+              );
+            }
+            if (desktopBristleRef.current) {
+              desktopBristleRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_BRISTLE,
+                revealedLen,
+                -progress * 490,
+                tailHide
+              );
+            }
+            if (desktopSheenRef.current) {
+              desktopSheenRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_SHEEN,
+                revealedLen,
+                -progress * 580,
+                tailHide
+              );
+            }
           }
 
           // Smooth cubic-smoothstep float & dissolve ONLY on cards inside the active wave window.
@@ -264,7 +270,7 @@ export function CoreSecretariatThread() {
       }
 
       // 2. Mobile Hero-Style Painterly Vertical Stream + Silky Continuous Reversible Bloom
-      if (mobileBodyRef.current) {
+      if (!isDesktop && mobileBodyRef.current) {
         const mLen = mobileBodyRef.current.getTotalLength();
         const mBase = [mobileWashRef.current, mobileBodyRef.current].filter(
           (el): el is SVGPathElement => Boolean(el)
@@ -273,30 +279,34 @@ export function CoreSecretariatThread() {
 
         const mLast = mobileCards.map(() => -1);
         const mProxy = { p: 0 };
+        let mLastDashLen = -999;
 
         const renderMobileAt = (progress: number) => {
           const head = 0.02 + progress * 0.98;
           const revealedLen = mLen * head;
           const dashOff = mLen - revealedLen;
-          const tailHide = Math.ceil(mLen + 400);
 
           if (mobileWashRef.current) mobileWashRef.current.style.strokeDashoffset = `${dashOff}`;
           if (mobileBodyRef.current) mobileBodyRef.current.style.strokeDashoffset = `${dashOff}`;
-          if (mobilePrimaryRef.current) {
-            mobilePrimaryRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_PRIMARY,
-              revealedLen,
-              -progress * 220,
-              tailHide
-            );
-          }
-          if (mobileBristleRef.current) {
-            mobileBristleRef.current.style.strokeDasharray = buildClippedBrushDashArray(
-              BRUSH_PATTERN_BRISTLE,
-              revealedLen,
-              -progress * 360,
-              tailHide
-            );
+          if (Math.abs(revealedLen - mLastDashLen) >= 2.2 || progress === 0 || progress >= 0.999) {
+            mLastDashLen = revealedLen;
+            const tailHide = Math.ceil(mLen + 400);
+            if (mobilePrimaryRef.current) {
+              mobilePrimaryRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_PRIMARY,
+                revealedLen,
+                -progress * 220,
+                tailHide
+              );
+            }
+            if (mobileBristleRef.current) {
+              mobileBristleRef.current.style.strokeDasharray = buildClippedBrushDashArray(
+                BRUSH_PATTERN_BRISTLE,
+                revealedLen,
+                -progress * 360,
+                tailHide
+              );
+            }
           }
 
           const total = Math.max(1, mobileCards.length);
@@ -339,7 +349,7 @@ export function CoreSecretariatThread() {
     return () => {
       ctx.revert();
     };
-  }, []);
+  }, [isDesktop]);
 
   return (
     <div id="core-secretariat" ref={wrapRef} className="relative pt-4 sm:pt-6 pb-8 sm:pb-12">
@@ -353,11 +363,12 @@ export function CoreSecretariatThread() {
       </div>
 
       {/* =============================================================== */}
-      {/* DESKTOP & LAPTOP (>= 1024px): HERO-GRADE PAINTERLY BLUE STREAM  */}
+      {/* CONDITIONAL DESKTOP vs MOBILE MOUNT (cuts DOM & <img>s by 50%!) */}
       {/* =============================================================== */}
+      {isDesktop ? (
       <div
         ref={stageRef}
-        className="hidden lg:block relative w-full mx-auto mt-5 xl:mt-7"
+        className="relative w-full mx-auto mt-5 xl:mt-7"
         style={{ aspectRatio: `${CORE_THREAD_VB.w} / ${CORE_THREAD_VB.h}` }}
       >
         <svg
@@ -493,11 +504,8 @@ export function CoreSecretariatThread() {
           })}
         </div>
       </div>
-
-      {/* =============================================================== */}
-      {/* MOBILE & TABLET (< 1024px): PAINTERLY VERTICAL WATERCOLOR STREAM */}
-      {/* =============================================================== */}
-      <div className="lg:hidden relative py-2">
+      ) : (
+      <div className="relative py-2">
         <svg
           viewBox="0 0 400 1820"
           preserveAspectRatio="none"
@@ -560,6 +568,7 @@ export function CoreSecretariatThread() {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }

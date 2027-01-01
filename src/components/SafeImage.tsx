@@ -3,6 +3,8 @@ import { Globe } from "lucide-react";
 
 interface SafeImageProps {
   src: string;
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   className?: string;
   loading?: "eager" | "lazy";
@@ -11,6 +13,8 @@ interface SafeImageProps {
 
 export function SafeImage({
   src,
+  srcSet,
+  sizes,
   alt,
   className = "",
   loading = "lazy",
@@ -36,6 +40,8 @@ export function SafeImage({
   return (
     <img
       src={src}
+      srcSet={srcSet}
+      sizes={sizes}
       alt={alt}
       loading={loading}
       decoding="async"

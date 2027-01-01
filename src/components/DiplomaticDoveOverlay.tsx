@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { getGsap } from "../lib/gsapSetup";
 import {
   MUNSOC_LETTER_PERCHES,
   computeLetterPerchPoint,
@@ -9,9 +10,75 @@ import {
   smoothstep01,
   type Point2D,
 } from "../utils/doveFlight";
+import {
+  measureDocumentRect,
+  toViewportRect,
+  type CachedDocRect,
+} from "../utils/scrollAnchors";
 import { stepInertialScalar } from "../utils/springPhysics";
 
 const DOVE_ASPECT = 923 / 741;
+
+const DOVE_VERTEX_SHADER = /* glsl */ `
+  attribute vec4 aWingParams;
+  attribute float aTailWeight;
+
+  uniform float uWingPhase;
+  uniform float uWingAmp;
+  uniform float uPerchFold;
+  uniform float uNowSec;
+
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+
+    float breathe = sin(uNowSec * 2.1) * 0.018 * uPerchFold;
+    float activeFly = 1.0 - uPerchFold * 0.85;
+
+    float nw = aWingParams.x;
+    if (nw > 0.0005) {
+      float lag = aWingParams.y * 0.92;
+      float flyStroke = (0.5 - 0.5 * cos(uWingPhase - lag)) * uWingAmp;
+      pos.x += nw * 0.14 * uPerchFold + nw * flyStroke * 0.06 * activeFly;
+      pos.y += -nw * 0.29 * uPerchFold - nw * flyStroke * 0.34 * activeFly + nw * breathe;
+      pos.z += nw * 0.12 * uPerchFold + nw * flyStroke * 0.30 * activeFly;
+    }
+
+    float fw = aWingParams.z;
+    if (fw > 0.0005) {
+      float lag = aWingParams.w * 0.85 + 0.18;
+      float flyStroke = (0.5 - 0.5 * cos(uWingPhase - lag)) * uWingAmp;
+      pos.x += -fw * 0.06 * uPerchFold - fw * flyStroke * 0.03 * activeFly;
+      pos.y += -fw * 0.24 * uPerchFold - fw * flyStroke * 0.26 * activeFly + fw * breathe * 0.7;
+      pos.z += -fw * 0.12 * uPerchFold - fw * flyStroke * 0.24 * activeFly;
+    }
+
+    float tw = aTailWeight;
+    if (tw > 0.0005) {
+      float trim = sin(uWingPhase - 0.75) * uWingAmp * (1.0 - uPerchFold * 0.75) + sin(uNowSec * 1.4) * 0.14 * uPerchFold;
+      pos.y += tw * trim * 0.04;
+      pos.z += tw * trim * 0.03;
+    }
+
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const DOVE_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+
+  varying vec2 vUv;
+
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    if (tex.a < 0.012) discard;
+    gl_FragColor = vec4(tex.rgb, tex.a * uOpacity);
+    #include <colorspace_fragment>
+  }
+`;
 
 function smoothstepRange(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-6, edge1 - edge0)));
@@ -36,10 +103,12 @@ export function DiplomaticDoveOverlay() {
     const host = canvasHostRef.current;
     if (!host) return;
 
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        // Skip 4x MSAA full-viewport buffer on HiDPI screens where the alpha-feathered sprite is already anti-aliased
+        antialias: dpr < 1.5,
         alpha: true,
         powerPreference: "high-performance",
       });
@@ -47,7 +116,7 @@ export function DiplomaticDoveOverlay() {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(dpr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
 
@@ -75,27 +144,17 @@ export function DiplomaticDoveOverlay() {
     doveTex.colorSpace = THREE.SRGBColorSpace;
     doveTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
-    // Unit-height 56x44 subdivided 3D feathered mesh (scaled cleanly to target pixel size each frame)
+    // Unit-height 56x44 subdivided 3D feathered mesh with static GPU wing-weight attributes (0 CPU vertex loops!)
     const geo = new THREE.PlaneGeometry(DOVE_ASPECT, 1.0, 56, 44);
-    const posAttr = geo.attributes.position as THREE.BufferAttribute;
     const uvAttr = geo.attributes.uv as THREE.BufferAttribute;
-    const vCount = posAttr.count;
+    const vCount = uvAttr.count;
 
-    const baseX = new Float32Array(vCount);
-    const baseY = new Float32Array(vCount);
-    const nearW = new Float32Array(vCount);
-    const nearSpan = new Float32Array(vCount);
-    const farW = new Float32Array(vCount);
-    const farSpan = new Float32Array(vCount);
-    const tailW = new Float32Array(vCount);
+    const wingParams = new Float32Array(vCount * 4);
+    const tailWeights = new Float32Array(vCount);
 
     for (let i = 0; i < vCount; i++) {
-      const x = posAttr.getX(i);
-      const y = posAttr.getY(i);
       const u = uvAttr.getX(i);
       const v = uvAttr.getY(i);
-      baseX[i] = x;
-      baseY[i] = y;
 
       const uSplit = 0.405 + (v - 0.65) * 0.14;
 
@@ -103,28 +162,46 @@ export function DiplomaticDoveOverlay() {
       const nearMaskX = 1 - smoothstepRange(uSplit - 0.035, uSplit + 0.02, u);
       const nearMaskY = smoothstepRange(0.35, 0.47, v);
       const nDist = Math.min(1, Math.hypot(Math.max(0, 0.44 - u) * 1.45, Math.max(0, v - 0.40) * 1.35));
-      nearW[i] = nearMaskX * nearMaskY * smoothstepRange(0.06, 0.88, nDist);
-      nearSpan[i] = nDist;
+      const nw = nearMaskX * nearMaskY * smoothstepRange(0.06, 0.88, nDist);
 
       // Far upper wing (strictly left of head/olive branch)
       const farMaskL = smoothstepRange(uSplit - 0.015, uSplit + 0.035, u);
       const farMaskR = 1 - smoothstepRange(0.64, 0.68, u);
       const farMaskY = smoothstepRange(0.47, 0.58, v);
       const fDist = Math.min(1, Math.hypot((u - 0.48) * 1.6, Math.max(0, v - 0.48) * 1.9));
-      farW[i] = farMaskL * farMaskR * farMaskY * smoothstepRange(0.05, 0.85, fDist);
-      farSpan[i] = fDist;
+      const fw = farMaskL * farMaskR * farMaskY * smoothstepRange(0.05, 0.85, fDist);
 
       // Fanned tail feathers
       const tMaskX = 1 - smoothstepRange(0.24, 0.33, u);
       const tMaskY = 1 - smoothstepRange(0.24, 0.34, v);
       const tDist = Math.min(1, Math.hypot(Math.max(0, 0.32 - u) * 3.1, Math.max(0, 0.25 - v) * 2.5));
-      tailW[i] = tMaskX * tMaskY * smoothstepRange(0.05, 0.9, tDist);
+      const tw = tMaskX * tMaskY * smoothstepRange(0.05, 0.9, tDist);
+
+      const o = i * 4;
+      wingParams[o] = nw;
+      wingParams[o + 1] = nDist;
+      wingParams[o + 2] = fw;
+      wingParams[o + 3] = fDist;
+      tailWeights[i] = tw;
     }
 
-    const doveMat = new THREE.MeshBasicMaterial({
-      map: doveTex,
+    geo.setAttribute("aWingParams", new THREE.BufferAttribute(wingParams, 4));
+    geo.setAttribute("aTailWeight", new THREE.BufferAttribute(tailWeights, 1));
+
+    const doveUniforms = {
+      uMap: { value: doveTex },
+      uWingPhase: { value: 0.4 },
+      uWingAmp: { value: 0.55 },
+      uPerchFold: { value: 0.0 },
+      uNowSec: { value: 0.0 },
+      uOpacity: { value: 0.0 },
+    };
+
+    const doveMat = new THREE.ShaderMaterial({
+      uniforms: doveUniforms,
+      vertexShader: DOVE_VERTEX_SHADER,
+      fragmentShader: DOVE_FRAGMENT_SHADER,
       transparent: true,
-      alphaTest: 0.012,
       side: THREE.DoubleSide,
     });
 
@@ -133,14 +210,33 @@ export function DiplomaticDoveOverlay() {
     doveGroup.add(doveMesh);
     scene.add(doveGroup);
 
+    const { ScrollTrigger } = getGsap();
+
+    // Cached document-space anchor rects (recomputed ONLY on mount, resize, route change, or ScrollTrigger refresh!)
+    let cachedArcEl: HTMLElement | null = null;
+    let cachedWordEl: HTMLElement | null = null;
+    let cachedShadowEl: HTMLElement | null = null;
+    let cachedArcDoc: CachedDocRect | null = null;
+    let cachedWordDoc: CachedDocRect | null = null;
+
+    const refreshAnchors = () => {
+      cachedArcEl = document.querySelector<HTMLElement>('[data-dove-arc="true"]');
+      cachedWordEl = document.querySelector<HTMLElement>('[data-dove-wordmark="true"]');
+      cachedShadowEl = document.getElementById("contact-dove-shadow");
+      cachedArcDoc = cachedArcEl ? measureDocumentRect(cachedArcEl) : null;
+      cachedWordDoc = cachedWordEl ? measureDocumentRect(cachedWordEl) : null;
+    };
+
     const onResize = () => {
       vw = window.innerWidth || 1280;
       vh = window.innerHeight || 760;
       camera.aspect = vw / vh;
       camera.updateProjectionMatrix();
       renderer.setSize(vw, vh, false);
+      refreshAnchors();
     };
     window.addEventListener("resize", onResize, { passive: true });
+    ScrollTrigger.addEventListener("refresh", refreshAnchors);
 
     const pxToWorld = (pxX: number, pxY: number) => {
       const worldW = getVisibleW();
@@ -148,54 +244,6 @@ export function DiplomaticDoveOverlay() {
         wx: ((pxX / vw) - 0.5) * worldW,
         wy: (0.5 - pxY / vh) * visibleH,
       };
-    };
-
-    const deformDoveWings = (wingPhase: number, wingAmp: number, perchFold: number, nowSec: number) => {
-      const breathe = Math.sin(nowSec * 2.1) * 0.018 * perchFold;
-      for (let i = 0; i < vCount; i++) {
-        let px = baseX[i];
-        let py = baseY[i];
-        let pz = 0;
-
-        const nw = nearW[i];
-        if (nw > 0.0005) {
-          const lag = nearSpan[i] * 0.92;
-          const flyStroke = (0.5 - 0.5 * Math.cos(wingPhase - lag)) * wingAmp;
-          // Perched fold settles the wing smoothly down & back alongside the body
-          const foldY = -nw * 0.29 * perchFold;
-          const foldX = nw * 0.14 * perchFold;
-          const foldZ = nw * 0.12 * perchFold;
-
-          const activeFly = 1 - perchFold * 0.85;
-          py += foldY - nw * flyStroke * 0.34 * activeFly + nw * breathe;
-          pz += foldZ + nw * flyStroke * 0.30 * activeFly;
-          px += foldX + nw * flyStroke * 0.06 * activeFly;
-        }
-
-        const fw = farW[i];
-        if (fw > 0.0005) {
-          const lag = farSpan[i] * 0.85 + 0.18;
-          const flyStroke = (0.5 - 0.5 * Math.cos(wingPhase - lag)) * wingAmp;
-          const foldY = -fw * 0.24 * perchFold;
-          const foldX = -fw * 0.06 * perchFold;
-          const foldZ = -fw * 0.12 * perchFold;
-
-          const activeFly = 1 - perchFold * 0.85;
-          py += foldY - fw * flyStroke * 0.26 * activeFly + fw * breathe * 0.7;
-          pz += foldZ - fw * flyStroke * 0.24 * activeFly;
-          px += foldX - fw * flyStroke * 0.03 * activeFly;
-        }
-
-        const tw = tailW[i];
-        if (tw > 0.0005) {
-          const trim = Math.sin(wingPhase - 0.75) * wingAmp * (1 - perchFold * 0.75) + Math.sin(nowSec * 1.4) * 0.14 * perchFold;
-          py += tw * trim * 0.04;
-          pz += tw * trim * 0.03;
-        }
-
-        posAttr.setXYZ(i, px, py, pz);
-      }
-      posAttr.needsUpdate = true;
     };
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -230,23 +278,19 @@ export function DiplomaticDoveOverlay() {
     let perchDuration = 2.2;
     let hasInitializedPos = false;
 
-    // Cached DOM anchor elements (avoids document.querySelector 60x/sec!)
-    let cachedArcEl: HTMLElement | null = null;
-    let cachedWordEl: HTMLElement | null = null;
-    let cachedShadowEl: HTMLElement | null = null;
     let awake = false;
 
-    const getAnchors = () => {
-      if (!cachedArcEl || !cachedArcEl.isConnected) {
-        cachedArcEl = document.querySelector<HTMLElement>('[data-dove-arc="true"]');
+    const getLiveAnchorRects = (scrollY: number) => {
+      if ((cachedArcEl && !cachedArcEl.isConnected) || (cachedWordEl && !cachedWordEl.isConnected)) {
+        refreshAnchors();
+      } else if (!cachedArcDoc && !cachedWordDoc) {
+        refreshAnchors();
       }
-      if (!cachedWordEl || !cachedWordEl.isConnected) {
-        cachedWordEl = document.querySelector<HTMLElement>('[data-dove-wordmark="true"]');
-      }
-      if (!cachedShadowEl || !cachedShadowEl.isConnected) {
-        cachedShadowEl = document.getElementById("contact-dove-shadow");
-      }
-      return { arcEl: cachedArcEl, wordEl: cachedWordEl, shadowEl: cachedShadowEl };
+      return {
+        arcRect: cachedArcDoc ? toViewportRect(cachedArcDoc, scrollY) : null,
+        wordRect: cachedWordDoc ? toViewportRect(cachedWordDoc, scrollY) : null,
+        shadowEl: cachedShadowEl,
+      };
     };
 
     const tick = (now: number) => {
@@ -267,10 +311,7 @@ export function DiplomaticDoveOverlay() {
         }
       }
 
-      const { arcEl, wordEl, shadowEl } = getAnchors();
-
-      const arcRect = arcEl ? arcEl.getBoundingClientRect() : null;
-      const wordRect = wordEl ? wordEl.getBoundingClientRect() : null;
+      const { arcRect, wordRect, shadowEl } = getLiveAnchorRects(curScrollY);
 
       const arcNear = !!arcRect && arcRect.bottom > -180 && arcRect.top < vh + 240;
       const footerOpen = !!wordRect && wordRect.top < vh * 0.89 && wordRect.bottom > 40;
@@ -506,12 +547,16 @@ export function DiplomaticDoveOverlay() {
       smoothWingAmp = stepInertialScalar(smoothWingAmp, targetWingAmp, dt, 5.0);
       smoothAlpha = stepInertialScalar(smoothAlpha, targetAlpha, dt, 7.0);
 
-      // Integrate wingbeat phase monotonically (never jumps!)
+      // Integrate wingbeat phase monotonically & pass 5 tiny scalars to the GPU vertex shader!
       if (!prefersReduced) {
         wingPhase += dt * (2.6 + smoothWingAmp * 3.1);
       }
 
-      deformDoveWings(wingPhase, smoothWingAmp, smoothFold, nowSec);
+      doveUniforms.uWingPhase.value = wingPhase;
+      doveUniforms.uWingAmp.value = smoothWingAmp;
+      doveUniforms.uPerchFold.value = smoothFold;
+      doveUniforms.uNowSec.value = nowSec;
+      doveUniforms.uOpacity.value = smoothAlpha;
 
       // Map screen pixels -> Three.js world coordinates & exact responsive pixel height
       const worldScale = (smoothDovePxH / vh) * visibleH;
@@ -521,7 +566,6 @@ export function DiplomaticDoveOverlay() {
 
       // Apply 3D yaw turn (left/right) + natural aerodynamic pitch & subtle roll
       doveGroup.rotation.set(smoothBankRad, smoothYawRad, smoothPitchRad, "YXZ");
-      doveMat.opacity = smoothAlpha;
 
       if (shadowEl) {
         shadowEl.setAttribute("opacity", shadowOpacity.toFixed(3));
@@ -531,18 +575,18 @@ export function DiplomaticDoveOverlay() {
       rafId = window.requestAnimationFrame(tick);
     };
 
-    // Demand-driven wakeup on scroll/resize: zero rAF ticks burn CPU while browsing Hero..Achievements!
+    // Demand-driven wakeup on scroll/resize using cached document rects (ZERO gBCR during scroll!)
     let wakeProbePending = false;
     const checkWake = () => {
       wakeProbePending = false;
       if (awake) return;
-      const { arcEl, wordEl } = getAnchors();
-      const arcRect = arcEl ? arcEl.getBoundingClientRect() : null;
-      const wordRect = wordEl ? wordEl.getBoundingClientRect() : null;
+      const { arcRect, wordRect } = getLiveAnchorRects(window.scrollY);
       const near =
         (!!arcRect && arcRect.bottom > -180 && arcRect.top < vh + 240) ||
         (!!wordRect && wordRect.bottom > -160 && wordRect.top < vh + 220);
       if (near) {
+        // One-time crisp re-measure on wakeup in case layout expanded before ScrollTrigger refreshed
+        refreshAnchors();
         awake = true;
         lastTs = performance.now();
         lastScrollY = window.scrollY;
@@ -557,6 +601,7 @@ export function DiplomaticDoveOverlay() {
       }
     };
 
+    refreshAnchors();
     checkWake();
     window.addEventListener("scroll", scheduleWakeCheck, { passive: true });
     window.addEventListener("resize", scheduleWakeCheck, { passive: true });
@@ -566,6 +611,7 @@ export function DiplomaticDoveOverlay() {
       window.removeEventListener("scroll", scheduleWakeCheck);
       window.removeEventListener("resize", scheduleWakeCheck);
       window.removeEventListener("resize", onResize);
+      ScrollTrigger.removeEventListener("refresh", refreshAnchors);
       doveTex.dispose();
       doveMat.dispose();
       geo.dispose();

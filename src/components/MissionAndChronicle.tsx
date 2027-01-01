@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { HISTORY_MILESTONES, SOCIETY_COPY } from "../data/societyData";
 import { CINEMA_EASE, SCRUB_WEIGHT, getGsap } from "../lib/gsapSetup";
 import { splitWords } from "../utils/motionMath";
+import { getResponsiveSrcSet } from "../utils/responsiveImage";
 import { OrganicBloomWaveSvg } from "./DiplomaticArt";
 import { LadyJusticeScales } from "./LadyJusticeScales";
 import { SafeImage } from "./SafeImage";
@@ -210,14 +211,14 @@ export function MissionAndChronicle() {
         );
       }
 
-      // Circular Milestone Photo Iris Reveal + Subtle Depth Watermark Parallax
+      // Pure GPU Circular Milestone Photo Bloom + Subtle Depth Watermark Parallax (zero scrubbed clip-path!)
       if (circleFrameRef.current) {
         gsap.fromTo(
           circleFrameRef.current,
-          { clipPath: "circle(36% at 50% 50%)", scale: 0.94 },
+          { scale: 0.86, opacity: 0.82 },
           {
-            clipPath: "circle(50% at 50% 50%)",
             scale: 1,
+            opacity: 1,
             ease: "power2.out",
             scrollTrigger: {
               trigger: chronicleInnerRef.current,
@@ -482,7 +483,7 @@ export function MissionAndChronicle() {
                 {/* Retained Crisp Circular Milestone Photograph */}
                 <div
                   ref={circleFrameRef}
-                  className="relative z-20 w-[225px] h-[225px] min-[400px]:w-[260px] min-[400px]:h-[260px] sm:w-[360px] sm:h-[360px] lg:w-[405px] lg:h-[405px] rounded-full overflow-hidden bg-[#4e0b0c] shadow-[0_34px_75px_-30px_rgba(78,11,12,0.42)] ring-2 ring-[#f1ede4]/75"
+                  className="relative z-20 w-[225px] h-[225px] min-[400px]:w-[260px] min-[400px]:h-[260px] sm:w-[360px] sm:h-[360px] lg:w-[405px] lg:h-[405px] rounded-full overflow-hidden bg-[#4e0b0c] shadow-[0_34px_75px_-30px_rgba(78,11,12,0.42)] ring-2 ring-[#f1ede4]/75 will-change-transform"
                 >
                   {HISTORY_MILESTONES.map((milestone, idx) => {
                     const isActive = idx === activeYearIdx;
@@ -498,6 +499,8 @@ export function MissionAndChronicle() {
                       >
                         <SafeImage
                           src={milestone.image}
+                          srcSet={getResponsiveSrcSet(milestone.image)}
+                          sizes="(max-width: 640px) 260px, 410px"
                           alt={milestone.imageAlt}
                           loading={idx === 0 ? "eager" : "lazy"}
                           fallbackTitle={milestone.title}

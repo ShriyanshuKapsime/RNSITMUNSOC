@@ -12,6 +12,7 @@ import {
   type BookPageData,
   type ResourceBook,
 } from "../data/resourcesBooksData";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import {
   clampOpenIndex,
   computeBookCenterShiftPct,
@@ -876,6 +877,7 @@ export function UrbanworksBookReader({
   onSelectBook,
   onBackToShelf,
 }: UrbanworksBookReaderProps) {
+  const isDesktop = useIsDesktop();
   const spreadCount = book.spreads.length;
   const totalLeaves = getTotalLeaves(spreadCount);
 
@@ -1006,10 +1008,10 @@ export function UrbanworksBookReader({
   return (
     <div className="w-full flex flex-col items-center">
       {/* ================================================================= */}
-      {/* DESKTOP SINGLE-SCREEN URBANWORKS 3D HARDCOVER BOOK (>= 1024px)    */}
-      {/* Locked strictly to 1.6865:1 inside (100svh - navbar - controls)!  */}
+      {/* CONDITIONAL DESKTOP 3D BOOK vs MOBILE READER (cuts DOM by 50%!)   */}
       {/* ================================================================= */}
-      <div className="hidden lg:flex flex-col items-center justify-center w-full select-none">
+      {isDesktop ? (
+      <div className="flex flex-col items-center justify-center w-full select-none">
         <div
           className="relative flex items-center justify-center"
           style={{
@@ -1106,10 +1108,19 @@ export function UrbanworksBookReader({
                 const frontRightPage = !isFrontCover ? book.spreads[leafIdx - 1]?.right : null;
                 const backLeftPage = !isBackCover ? book.spreads[leafIdx]?.left : null;
 
+                // Only promote active/adjacent/turning leaves to GPU layers; keep buried leaves hidden
+                const distFromOpen = Math.abs(leafIdx - openIndex);
+                const isActiveOrTurning = distFromOpen <= 1 || leafIdx === activeTurningLeaf;
+                const isVisibleLeaf =
+                  distFromOpen <= 2 ||
+                  leafIdx === activeTurningLeaf ||
+                  isFrontCover ||
+                  isBackCover;
+
                 return (
                   <div
                     key={`${book.id}-leaf-${leafIdx}`}
-                    className="absolute left-1/2 will-change-transform"
+                    className={`absolute left-1/2 ${isActiveOrTurning ? "will-change-transform" : ""}`}
                     style={{
                       top: isFrontCover || isBackCover ? "-2.3%" : "0%",
                       bottom: isFrontCover || isBackCover ? "-2.3%" : "0%",
@@ -1117,6 +1128,7 @@ export function UrbanworksBookReader({
                       transformOrigin: "left center",
                       transformStyle: "preserve-3d",
                       zIndex,
+                      visibility: isVisibleLeaf ? "visible" : "hidden",
                       transform: isTurned ? "rotateY(-180deg)" : "rotateY(0deg)",
                       transition: "transform 980ms cubic-bezier(0.28, 0.76, 0.22, 1)",
                     }}
@@ -1400,11 +1412,8 @@ export function UrbanworksBookReader({
           </button>
         </div>
       </div>
-
-      {/* ================================================================= */}
-      {/* MOBILE & TABLET SINGLE-PAGE PRINTED BOOK READER (< 1024px)        */}
-      {/* ================================================================= */}
-      <div className="lg:hidden w-full px-3 sm:px-6">
+      ) : (
+      <div className="w-full px-3 sm:px-6">
         <div className="max-w-[520px] mx-auto">
           <div className="relative rounded-[10px] overflow-hidden shadow-[0_24px_50px_-20px_rgba(42,20,21,0.34)] min-h-[500px] sm:min-h-[560px] flex border border-[#4e0b0c]/14">
             {mobilePages[mobilePageIdx]?.kind === "cover" ? (
@@ -1515,6 +1524,7 @@ export function UrbanworksBookReader({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

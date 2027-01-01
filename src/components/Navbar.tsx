@@ -1,5 +1,7 @@
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { getGsap } from "../lib/gsapSetup";
+import { measureThemeBands, type CachedThemeBand } from "../utils/scrollAnchors";
 
 export type PageRoute = "home" | "events" | "teams" | "resources";
 type NavTheme = "alabaster" | "linen" | "sky" | "mauve" | "bordeaux";
@@ -77,22 +79,23 @@ export function Navbar({ currentPage, onNavigate, onPrefetch }: NavbarProps) {
   const [theme, setTheme] = useState<NavTheme>("alabaster");
 
   useEffect(() => {
-    let sections = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
+    const { ScrollTrigger } = getGsap();
+    let bands: CachedThemeBand[] = [];
     let rafPending = false;
 
-    const refreshSections = () => {
-      sections = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-theme]"));
+    const refreshBands = () => {
+      bands = measureThemeBands();
     };
 
     const runCheck = () => {
       rafPending = false;
-      if (sections.length === 0) refreshSections();
-      const probeY = 44;
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const rect = sections[i].getBoundingClientRect();
-        if (rect.top <= probeY && rect.bottom >= probeY) {
-          const next = sections[i].dataset.navTheme as NavTheme | undefined;
-          if (next && next in THEME_STYLES) {
+      if (bands.length === 0) refreshBands();
+      const docProbeY = window.scrollY + 44;
+      for (let i = bands.length - 1; i >= 0; i--) {
+        const b = bands[i];
+        if (b.top <= docProbeY && b.bottom >= docProbeY) {
+          const next = b.theme as NavTheme;
+          if (next in THEME_STYLES) {
             setTheme((prev) => (prev === next ? prev : next));
           }
           return;
@@ -108,22 +111,22 @@ export function Navbar({ currentPage, onNavigate, onPrefetch }: NavbarProps) {
       }
     };
 
-    const onResize = () => {
-      refreshSections();
+    const onLayoutChange = () => {
+      refreshBands();
       onScroll();
     };
 
+    refreshBands();
     runCheck();
-    const t = window.setTimeout(() => {
-      refreshSections();
-      runCheck();
-    }, 350);
+    const t = window.setTimeout(onLayoutChange, 360);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("resize", onLayoutChange, { passive: true });
+    ScrollTrigger.addEventListener("refresh", onLayoutChange);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", onLayoutChange);
+      ScrollTrigger.removeEventListener("refresh", onLayoutChange);
     };
   }, [currentPage]);
 

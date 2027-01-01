@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Eye, X } from "lucide-react";
 import { GALLERY_PLATES, type GalleryPlate } from "../data/societyData";
 import { CINEMA_EASE, SCRUB_WEIGHT, getGsap, pauseSmoothScroll } from "../lib/gsapSetup";
 import { wrapIndex } from "../utils/deckLogic";
+import { getResponsiveSrcSet } from "../utils/responsiveImage";
 import { stepInertialScalar } from "../utils/springPhysics";
 import { MorningMistHorizonSvg } from "./DiplomaticArt";
 import { InfiniteSocietyGalleryModal } from "./InfiniteSocietyGallery";
@@ -259,6 +260,8 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
                 <div className="w-full h-full rounded-full overflow-hidden bg-[#d4c8b2]">
                   <SafeImage
                     src={primaryPlate.image}
+                    srcSet={getResponsiveSrcSet(primaryPlate.image)}
+                    sizes="(max-width: 640px) 270px, 340px"
                     alt={primaryPlate.imageAlt}
                     loading="eager"
                     className="w-full h-full object-cover object-center transition-transform duration-800 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-108"
@@ -321,6 +324,8 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
                   <div className="w-full h-full rounded-full overflow-hidden bg-[#d4c8b2]">
                     <SafeImage
                       src={plate.image}
+                      srcSet={getResponsiveSrcSet(plate.image)}
+                      sizes="260px"
                       alt={plate.imageAlt}
                       className="w-full h-full object-cover object-center transition-transform duration-800 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-108"
                     />
@@ -344,6 +349,8 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
               >
                 <SafeImage
                   src={plate.image}
+                  srcSet={getResponsiveSrcSet(plate.image)}
+                  sizes="(max-width: 640px) 240px, 320px"
                   alt={plate.imageAlt}
                   className="w-full h-full object-cover object-center transition-transform duration-800 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-107"
                 />
@@ -362,6 +369,8 @@ export function GallerySection({ withCurtainRise = false }: GallerySectionProps)
               >
                 <SafeImage
                   src={plate.image}
+                  srcSet={getResponsiveSrcSet(plate.image)}
+                  sizes="(max-width: 640px) 240px, 320px"
                   alt={plate.imageAlt}
                   className="w-full h-full object-cover object-center transition-transform duration-800 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-107"
                 />
